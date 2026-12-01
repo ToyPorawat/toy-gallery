@@ -419,6 +419,13 @@
       #standeePrintMount img { max-width:100%; max-height:100vh; object-fit:contain; display:block; }
     }
 
+    /* Mobile Save-to-Photos, User-Activation Sheet & LINE/IG/FB In-App Browser Helper */
+    .inapp-browser-banner { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:12px 16px; margin-bottom:14px; border-radius:16px; background:#eff6ff; border:1px solid #93c5fd; color:#1e3a8a; font-size:13px; box-shadow:var(--shadow-xs); }
+    .mobile-save-preview-box { background:#f4f4f5; border:1px solid #e4e4e7; border-radius:18px; padding:12px; margin:12px 0; text-align:center; }
+    .mobile-save-preview-box img { max-width:100%; max-height:52dvh; border-radius:12px; object-fit:contain; display:block; margin:0 auto; -webkit-touch-callout:default !important; -webkit-user-select:auto !important; user-select:auto !important; box-shadow:0 10px 26px -8px rgba(9,9,11,.2); }
+    .btn-photos-save { background:#059669 !important; color:#ffffff !important; border-color:#047857 !important; font-weight:600; }
+    .btn-photos-save:hover:not(:disabled) { background:#047857 !important; }
+
     @media(max-width:640px){
       .header-inner{padding:14px 12px 0} .main-container{padding:14px 12px calc(112px + var(--safe-bottom))}
       .input,.textarea,select.input,.search-input{font-size:16px}
@@ -530,6 +537,13 @@
           <button type="button" id="clearFaceFilterBtn" class="btn btn-secondary" style="padding:5px 12px;font-size:12px;">แสดงรูปทั้งหมด</button>
         </div>
         <div id="albumExpiryNotice" class="sample-demo-banner" style="background:#f4f4f5;border-color:#e4e4e7;color:#27272a;" hidden><span id="albumExpiryNoticeText"></span></div>
+        <div id="inAppBrowserBanner" class="inapp-browser-banner" hidden>
+          <span id="inAppBrowserText">คุณกำลังเปิดผ่านเบราว์เซอร์ในแอป แนะนำให้เปิดใน Safari / Chrome เพื่อให้บันทึกรูปลงเครื่องได้สมบูรณ์</span>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" id="openExternalBrowserBtn" class="btn btn-primary btn-pill" style="padding:6px 14px;font-size:12px;">เปิดใน Safari / Chrome ↗</button>
+            <button type="button" id="dismissInAppBannerBtn" class="btn btn-secondary btn-pill" style="padding:6px 12px;font-size:12px;">ปิด</button>
+          </div>
+        </div>
         <div id="networkStatusBanner" class="network-status-banner" hidden>
           <span id="networkStatusText">กำลังจัดคิวโหลดภาพอัตโนมัติเพื่อความเสถียร</span>
           <button type="button" id="retryNetworkBtn" class="btn btn-secondary" style="padding:5px 12px;font-size:12px;">ลองเชื่อมต่อใหม่</button>
@@ -564,6 +578,7 @@
             <button type="button" id="clearSelectionBtn" class="btn btn-ghost" hidden>ล้างที่เลือก</button>
           </div>
           <div class="toolbar-group">
+            <button type="button" id="saveSelectedToPhotosBtn" class="btn btn-photos-save btn-pill" disabled><span id="saveSelectedToPhotosLabel">บันทึกรูปเข้ามือถือ</span></button>
             <button type="button" id="downloadSelectedBtn" class="btn btn-secondary" disabled><span id="downloadSelectedLabel">ดาวน์โหลดที่เลือก</span></button>
             <button type="button" id="downloadSelectedSocialBtn" class="btn btn-earth-soft" disabled><span id="downloadSelectedSocialLabel">ที่เลือก Social (2048px)</span></button>
             <button type="button" id="downloadAlbumSocialBtn" class="btn btn-earth-soft btn-pill"><span id="downloadAlbumSocialLabel">ทั้งอัลบั้ม Social (2048px)</span></button>
@@ -1086,6 +1101,25 @@
 
   <!-- Dedicated Print Mount for A5 / A6 Event Standee -->
   <div id="standeePrintMount" aria-hidden="true"><img id="standeePrintImg" alt=""></div>
+
+  <!-- MOBILE SAVE-TO-PHOTOS, USER ACTIVATION & IN-APP BROWSER FALLBACK MODAL -->
+  <div id="mobileSaveModal" class="modal-backdrop" role="dialog" aria-modal="true" hidden>
+    <div class="modal-card" style="max-width:440px;text-align:center;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <h3 id="mobileSaveModalTitle" style="margin:0;font-family:var(--font-display);font-size:18px;">บันทึกรูปภาพเข้ามือถือ</h3>
+        <button type="button" id="closeMobileSaveModalBtn" class="btn btn-ghost">✕</button>
+      </div>
+      <p id="mobileSaveModalHint" style="margin:0 0 10px;font-size:13px;color:#52525b;">เตรียมไฟล์ภาพเรียบร้อยแล้ว แตะปุ่มด้านล่างเพื่อบันทึกเข้าแอปรูปภาพ หรือแตะค้างที่รูปภาพเพื่อบันทึก</p>
+      <div id="mobileSavePreviewWrap" class="mobile-save-preview-box" hidden>
+        <img id="mobileSavePreviewImg" src="" alt="แตะค้างเพื่อบันทึกรูปภาพ">
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button type="button" id="confirmMobileShareSaveBtn" class="btn btn-photos-save btn-pill" style="width:100%;" hidden>📲 แตะเพื่อบันทึกเข้าแอปรูปภาพ (Save Image)</button>
+        <button type="button" id="fallbackDirectDownloadBtn" class="btn btn-secondary btn-pill" style="width:100%;">ดาวน์โหลดเป็นไฟล์ลงเครื่อง</button>
+        <button type="button" id="modalOpenExternalBtn" class="btn btn-ghost" style="width:100%;font-size:12.5px;" hidden>เปิดหน้านี้ใน Safari / Chrome ↗</button>
+      </div>
+    </div>
+  </div>
 
   <!-- EMBEDDED CODE.GS VIEWER MODAL -->
   <div id="codeGsModal" class="modal-backdrop" role="dialog" aria-modal="true" hidden>
@@ -2120,7 +2154,7 @@
       }
 
       function syncModalLock() {
-        const open = !$('lightboxModal').hidden || !$('proofingModal').hidden || !$('qrShareModal').hidden || !$('igStoryModal').hidden || !$('codeGsModal').hidden || !$('faceFinderModal').hidden || !$('projectorModal').hidden;
+        const open = !$('lightboxModal').hidden || !$('proofingModal').hidden || !$('qrShareModal').hidden || !$('igStoryModal').hidden || !$('mobileSaveModal').hidden || !$('codeGsModal').hidden || !$('faceFinderModal').hidden || !$('projectorModal').hidden;
         document.body.classList.toggle('modal-open', open);
       }
 
@@ -2198,6 +2232,8 @@
           $('proofingQuotaBadge').textContent = cnt >= lim ? `ครบโควต้า ${cnt}/${lim} รูป` : `โควต้าคัดรูป ${cnt}/${lim} รูป`;
           $('proofingQuotaBadge').classList.toggle('is-limit-reached', cnt >= lim);
         }
+        if ($('saveSelectedToPhotosBtn')) $('saveSelectedToPhotosBtn').disabled = cnt === 0;
+        if ($('saveSelectedToPhotosLabel')) $('saveSelectedToPhotosLabel').textContent = cnt > 0 ? `บันทึกรูปเข้ามือถือ (${cnt})` : 'บันทึกรูปเข้ามือถือ';
         $('downloadSelectedBtn').disabled = cnt === 0;
         $('downloadSelectedSocialBtn').disabled = cnt === 0;
         $('openProofingModalBtn').disabled = cnt === 0;
@@ -2776,39 +2812,281 @@
         if (state.activeView === 'gallery') renderGalleryView(); else renderAdminView();
       }
 
-      function triggerDownload(blob, filename) {
-        const u = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = u; a.download = filename;
-        document.body.appendChild(a); a.click(); document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(u), 3500);
+      // ================= 5-POINT MOBILE DOWNLOAD & SAVE-TO-PHOTOS ENGINE =================
+      const OBJECT_URL_REVOKE_MS = 60000; // Fix #3: 60s lifetime so iOS confirmation dialog never expires
+      const MOBILE_SHARE_BATCH_LIMIT = 15; // Fix #5: Direct Save-to-Photos batch size without .ZIP
+      const MOBILE_ZIP_PART_LIMIT = 40;    // Fix #5: Chunk large .ZIPs on mobile to prevent Safari RAM crash
+
+      function detectInAppBrowser() {
+        const ua = String((typeof navigator !== 'undefined' && navigator.userAgent) || '');
+        if (/Line\//i.test(ua)) return { isInApp: true, isLine: true, name: 'LINE' };
+        if (/Instagram/i.test(ua)) return { isInApp: true, isLine: false, name: 'Instagram' };
+        if (/FBAN|FBAV|FB_IAB/i.test(ua)) return { isInApp: true, isLine: false, name: 'Facebook' };
+        if (/Messenger/i.test(ua)) return { isInApp: true, isLine: false, name: 'Messenger' };
+        if (/TikTok|BytedanceWebview/i.test(ua)) return { isInApp: true, isLine: false, name: 'TikTok' };
+        return { isInApp: false, isLine: false, name: '' };
+      }
+      const inAppBrowserInfo = detectInAppBrowser();
+
+      function jumpToExternalBrowser(feedbackBtn) {
+        try {
+          const u = new URL(window.location.href);
+          u.searchParams.set('openExternalBrowser', '1');
+          const targetHref = u.toString();
+          if (inAppBrowserInfo.isLine) {
+            window.location.href = targetHref;
+            return;
+          }
+          if (navigator.clipboard) navigator.clipboard.writeText(window.location.href).catch(() => {});
+          const w = window.open(targetHref, '_blank', 'noopener');
+          if (!w && feedbackBtn) {
+            const orig = feedbackBtn.textContent;
+            feedbackBtn.textContent = 'คัดลอกลิงก์แล้ว — วางใน Safari/Chrome ได้เลย ✓';
+            setTimeout(() => { feedbackBtn.textContent = orig; }, 2600);
+          }
+        } catch (_) {}
       }
 
+      function initInAppBrowserBanner() {
+        const banner = $('inAppBrowserBanner');
+        if (!banner || !inAppBrowserInfo.isInApp) return;
+        $('inAppBrowserText').textContent = `คุณกำลังเปิดผ่านเบราว์เซอร์ในแอป ${inAppBrowserInfo.name} แนะนำให้เปิดใน Safari / Chrome เพื่อให้บันทึกรูปเข้าอัลบั้มมือถือได้สมบูรณ์`;
+        banner.hidden = false;
+      }
+
+      function canNativeShareFiles(filesArr) {
+        try {
+          return Boolean(navigator.share && navigator.canShare && Array.isArray(filesArr) && filesArr.length > 0 && navigator.canShare({ files: filesArr }));
+        } catch (_) {
+          return false;
+        }
+      }
+
+      function triggerAnchorDownload(blob, filename) {
+        if (!blob) return;
+        const u = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = u;
+        a.download = filename || 'photo.jpg';
+        a.rel = 'noopener';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => { try { URL.revokeObjectURL(u); } catch (_) {} }, OBJECT_URL_REVOKE_MS);
+      }
+
+      async function prepareShareablePhotoFile(blob, filename) {
+        if (!blob) return null;
+        let outBlob = blob;
+        let cleanName = String(filename || 'photo.jpg').trim() || 'photo.jpg';
+        if (/svg/i.test(outBlob.type) || /\.svg$/i.test(cleanName)) {
+          outBlob = await normalizeBlobTo2048px(outBlob, true);
+          cleanName = cleanName.replace(/\.svg$/i, '') + '.jpg';
+        }
+        let mime = outBlob.type;
+        if (!/^image\/(jpeg|png|webp)$/i.test(mime)) {
+          mime = /\.png$/i.test(cleanName) ? 'image/png' : 'image/jpeg';
+        }
+        if (!/\.(jpe?g|png|webp)$/i.test(cleanName)) {
+          cleanName += (mime === 'image/png' ? '.png' : '.jpg');
+        }
+        return new File([outBlob], cleanName, { type: mime, lastModified: Date.now() });
+      }
+
+      const pendingMobileSaveState = {
+        files: [],
+        remainingQueue: [],
+        fallbackBlob: null,
+        fallbackName: '',
+        previewObjectUrl: ''
+      };
+
+      function closeMobileSaveModal() {
+        $('mobileSaveModal').hidden = true;
+        if (pendingMobileSaveState.previewObjectUrl) {
+          const oldUrl = pendingMobileSaveState.previewObjectUrl;
+          pendingMobileSaveState.previewObjectUrl = '';
+          setTimeout(() => { try { URL.revokeObjectURL(oldUrl); } catch (_) {} }, 5000);
+        }
+        $('mobileSavePreviewImg').src = '';
+        syncModalLock();
+      }
+
+      function openMobileSaveSheet(opts) {
+        if (pendingMobileSaveState.previewObjectUrl) {
+          try { URL.revokeObjectURL(pendingMobileSaveState.previewObjectUrl); } catch (_) {}
+          pendingMobileSaveState.previewObjectUrl = '';
+        }
+        const files = opts.files || [];
+        pendingMobileSaveState.files = files;
+        pendingMobileSaveState.remainingQueue = opts.remainingQueue || [];
+        pendingMobileSaveState.fallbackBlob = opts.fallbackBlob || (files[0] || null);
+        pendingMobileSaveState.fallbackName = opts.fallbackName || (files[0] ? files[0].name : 'photo.jpg');
+
+        const shareSupported = canNativeShareFiles(files);
+        const isSingleImage = files.length === 1 && /^image\//i.test(files[0].type);
+
+        $('mobileSaveModalTitle').textContent = files.length > 1
+          ? `พร้อมบันทึก ${files.length} รูปเข้าอัลบั้มมือถือ`
+          : 'บันทึกรูปภาพเข้ามือถือ';
+
+        if (shareSupported && files.length > 1) {
+          $('mobileSaveModalHint').textContent = `เตรียมภาพครบ ${files.length} รูปเรียบร้อยแล้ว แตะปุ่มสีเขียวด้านล่างแล้วเลือก "Save ${files.length} Images" (บันทึกรูปภาพ) เพื่อเซฟเข้าแอปรูปภาพทันที`;
+        } else if (shareSupported) {
+          $('mobileSaveModalHint').textContent = 'เตรียมไฟล์ภาพเรียบร้อยแล้ว แตะปุ่มสีเขียวเพื่อเลือก "บันทึกรูปภาพ (Save Image)" เข้าแอปรูปภาพ หรือแตะค้างที่รูปด้านล่าง';
+        } else {
+          $('mobileSaveModalHint').textContent = 'แตะค้างที่รูปภาพด้านล่าง 1–2 วินาที แล้วเลือก "บันทึกรูปภาพ (Save to Photos)" เพื่อเซฟเข้าอัลบั้มรูปโดยตรง';
+        }
+
+        if (isSingleImage) {
+          const prevUrl = URL.createObjectURL(files[0]);
+          pendingMobileSaveState.previewObjectUrl = prevUrl;
+          $('mobileSavePreviewImg').src = prevUrl;
+          $('mobileSavePreviewWrap').hidden = false;
+        } else {
+          $('mobileSavePreviewWrap').hidden = true;
+        }
+
+        $('confirmMobileShareSaveBtn').hidden = !shareSupported;
+        if (shareSupported) {
+          $('confirmMobileShareSaveBtn').textContent = files.length > 1
+            ? `📲 แตะเพื่อบันทึกทั้ง ${files.length} รูปเข้าแอปรูปภาพ`
+            : '📲 แตะเพื่อบันทึกเข้าแอปรูปภาพ (Save Image)';
+        }
+        $('fallbackDirectDownloadBtn').hidden = shareSupported && files.length > 1;
+        $('fallbackDirectDownloadBtn').textContent = files.length > 1 ? `ดาวน์โหลดเป็นไฟล์รูปทั้ง ${files.length} ใบ` : 'ดาวน์โหลดเป็นไฟล์ลงเครื่อง';
+        $('modalOpenExternalBtn').hidden = !inAppBrowserInfo.isInApp;
+
+        $('mobileSaveModal').hidden = false;
+        syncModalLock();
+      }
+
+      // Fix #1, #2, #3, #4 unified in triggerDownload
+      async function triggerDownload(blob, filename) {
+        if (!blob) return;
+        const name = String(filename || 'download');
+        const isZip = /\.zip$/i.test(name) || /zip/i.test(blob.type || '');
+
+        if (isZip || !isMobilePhone()) {
+          triggerAnchorDownload(blob, name);
+          return;
+        }
+
+        const photoFile = await prepareShareablePhotoFile(blob, name);
+        if (!photoFile) {
+          triggerAnchorDownload(blob, name);
+          return;
+        }
+
+        // Fix #2: Inside LINE / IG / FB In-App Browser where Web Share file API is blocked -> show Long-Press Save Modal
+        if (inAppBrowserInfo.isInApp && !canNativeShareFiles([photoFile])) {
+          openMobileSaveSheet({ files: [photoFile], fallbackBlob: photoFile, fallbackName: photoFile.name });
+          return;
+        }
+
+        // Fix #1: Mobile Web Share API -> "Save Image" straight to iOS/Android Photos app
+        if (canNativeShareFiles([photoFile])) {
+          try {
+            await navigator.share({ files: [photoFile], title: photoFile.name });
+            return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+            // Fix #4: iOS User Activation expired during network fetch -> open 1-tap fresh gesture sheet!
+            openMobileSaveSheet({ files: [photoFile], fallbackBlob: photoFile, fallbackName: photoFile.name });
+            return;
+          }
+        }
+
+        // Mobile browser without file-share support: open preview sheet (long-press save + direct file button)
+        openMobileSaveSheet({ files: [photoFile], fallbackBlob: photoFile, fallbackName: photoFile.name });
+      }
+
+      // Fix #5: Save 1–15+ Selected Photos Directly to Phone Camera Roll (No .ZIP needed!)
+      async function preparePhotoBatchFiles(photosSlice, lblEl, totalLabelPrefix) {
+        const outFiles = [];
+        for (let start = 0; start < photosSlice.length; start += BATCH_CHUNK_SIZE) {
+          const chunk = photosSlice.slice(start, start + BATCH_CHUNK_SIZE);
+          if (lblEl) lblEl.textContent = `${totalLabelPrefix} (${Math.min(photosSlice.length, start + chunk.length)}/${photosSlice.length})...`;
+          const blobs = await Promise.all(chunk.map(ph => request2048PhotoBlob(ph)));
+          for (let i = 0; i < blobs.length; i++) {
+            if (!blobs[i]) continue;
+            const baseName = chunk[i].name.replace(/\.[a-z0-9]{3,4}$/i, '') + '_2048px.jpg';
+            const f = await prepareShareablePhotoFile(blobs[i], baseName);
+            if (f) outFiles.push(f);
+          }
+        }
+        return outFiles;
+      }
+
+      async function savePhotosDirectToPhone(photosList) {
+        if (!photosList || !photosList.length) return;
+        const btn = $('saveSelectedToPhotosBtn');
+        const lbl = $('saveSelectedToPhotosLabel');
+        const origLabel = lbl ? lbl.textContent : 'บันทึกรูปเข้ามือถือ';
+        if (btn) btn.disabled = true;
+
+        try {
+          const firstSlice = photosList.slice(0, MOBILE_SHARE_BATCH_LIMIT);
+          const restQueue = photosList.slice(MOBILE_SHARE_BATCH_LIMIT);
+          const files = await preparePhotoBatchFiles(firstSlice, lbl, 'กำลังเตรียมรูป');
+          if (!files.length) return;
+
+          if (canNativeShareFiles(files) && restQueue.length === 0) {
+            try {
+              await navigator.share({ files, title: `${files.length} Photos` });
+              if (lbl) lbl.textContent = `บันทึกครบ ${files.length} รูป ✓`;
+              return;
+            } catch (err) {
+              if (err && err.name === 'AbortError') return;
+            }
+          }
+          openMobileSaveSheet({ files, remainingQueue: restQueue, fallbackBlob: files[0], fallbackName: files[0].name });
+        } finally {
+          setTimeout(() => {
+            if (btn) btn.disabled = state.selectedPhotoIds.size === 0;
+            if (lbl) lbl.textContent = state.selectedPhotoIds.size > 0 ? `บันทึกรูปเข้ามือถือ (${state.selectedPhotoIds.size})` : origLabel;
+          }, 1200);
+        }
+      }
+
+      // Fix #5: Mobile RAM-Safe Chunked .ZIP with STORE fast-packaging
       async function downloadZip(photos, baseName, btnEl, lblEl, defText, isSocial2048) {
         if (!photos.length || !window.JSZip) return;
         btnEl.disabled = true;
+        const cleanBase = String(baseName || 'Gallery').trim().replace(/\s+/g, '_');
+        const maxPerZip = isMobilePhone() ? MOBILE_ZIP_PART_LIMIT : photos.length;
+        const totalParts = Math.ceil(photos.length / maxPerZip);
+
         try {
-          const zip = new window.JSZip();
-          let doneCount = 0;
-          // Fetch multiple photos simultaneously in parallel waves of 6!
-          for (let start = 0; start < photos.length; start += BATCH_CHUNK_SIZE) {
-            const slice = photos.slice(start, start + BATCH_CHUNK_SIZE);
-            lblEl.textContent = `ดึงภาพพร้อมกัน (${Math.min(photos.length, start + slice.length)}/${photos.length})...`;
-            const blobs = await Promise.all(slice.map(ph => isSocial2048 ? request2048PhotoBlob(ph) : requestPhotoBlob(ph, true)));
-            blobs.forEach((b, idx) => {
-              doneCount++;
-              if (!b) return;
-              const origName = slice[idx].name;
-              const outName = isSocial2048 ? (origName.replace(/\.[a-z0-9]{3,4}$/i, '') + '_2048px.jpg') : origName;
-              zip.file(outName, b);
-            });
+          for (let partIdx = 0; partIdx < totalParts; partIdx++) {
+            const partPhotos = photos.slice(partIdx * maxPerZip, (partIdx + 1) * maxPerZip);
+            const zip = new window.JSZip();
+            const partTag = totalParts > 1 ? ` [ชุด ${partIdx + 1}/${totalParts}]` : '';
+
+            for (let start = 0; start < partPhotos.length; start += BATCH_CHUNK_SIZE) {
+              const slice = partPhotos.slice(start, start + BATCH_CHUNK_SIZE);
+              lblEl.textContent = `ดึงภาพ${partTag} (${Math.min(partPhotos.length, start + slice.length)}/${partPhotos.length})...`;
+              const blobs = await Promise.all(slice.map(ph => isSocial2048 ? request2048PhotoBlob(ph) : requestPhotoBlob(ph, true)));
+              blobs.forEach((b, idx) => {
+                if (!b) return;
+                const origName = slice[idx].name;
+                const outName = isSocial2048 ? (origName.replace(/\.[a-z0-9]{3,4}$/i, '') + '_2048px.jpg') : origName;
+                zip.file(outName, b, { compression: 'STORE' });
+              });
+            }
+
+            lblEl.textContent = `กำลังสร้างไฟล์ .ZIP${partTag}...`;
+            const out = await zip.generateAsync({ type: 'blob', streamFiles: true, compression: 'STORE' });
+            const zipFileName = totalParts > 1 ? `${cleanBase}_Part${partIdx + 1}of${totalParts}.zip` : `${cleanBase}.zip`;
+            triggerAnchorDownload(out, zipFileName);
+
+            if (partIdx < totalParts - 1) {
+              await new Promise(r => setTimeout(r, 900));
+            }
           }
-          lblEl.textContent = 'กำลังบีบอัด .ZIP...';
-          const out = await zip.generateAsync({ type:'blob', streamFiles:true });
-          triggerDownload(out, baseName + '.zip');
           lblEl.textContent = 'ดาวน์โหลดสำเร็จ ✓';
         } finally {
-          setTimeout(() => { lblEl.textContent = defText; btnEl.disabled = false; }, 1600);
+          setTimeout(() => { lblEl.textContent = defText; btnEl.disabled = false; }, 1800);
         }
       }
 
@@ -2886,6 +3164,53 @@
         renderGalleryView();
       });
       $('clearSelectionBtn').addEventListener('click', () => { state.selectedPhotoIds.clear(); saveSelectionLocal(getCurrentAlbum()); state.filterSelectedOnly = false; renderGalleryView(); });
+
+      $('saveSelectedToPhotosBtn').addEventListener('click', () => {
+        const a = getCurrentAlbum();
+        if (!a) return;
+        savePhotosDirectToPhone(a.photos.filter(p => state.selectedPhotoIds.has(p.id)));
+      });
+      $('openExternalBrowserBtn').addEventListener('click', () => jumpToExternalBrowser($('openExternalBrowserBtn')));
+      $('dismissInAppBannerBtn').addEventListener('click', () => { $('inAppBrowserBanner').hidden = true; });
+      $('modalOpenExternalBtn').addEventListener('click', () => jumpToExternalBrowser($('modalOpenExternalBtn')));
+      $('closeMobileSaveModalBtn').addEventListener('click', closeMobileSaveModal);
+      $('mobileSaveModal').addEventListener('click', (e) => { if (e.target === $('mobileSaveModal')) closeMobileSaveModal(); });
+
+      $('confirmMobileShareSaveBtn').addEventListener('click', async () => {
+        const filesToShare = pendingMobileSaveState.files || [];
+        if (!filesToShare.length) return;
+        try {
+          await navigator.share({ files: filesToShare, title: `${filesToShare.length} Photos` });
+          if (pendingMobileSaveState.remainingQueue && pendingMobileSaveState.remainingQueue.length > 0) {
+            const nextBatch = pendingMobileSaveState.remainingQueue.slice(0, MOBILE_SHARE_BATCH_LIMIT);
+            const restAfter = pendingMobileSaveState.remainingQueue.slice(MOBILE_SHARE_BATCH_LIMIT);
+            $('confirmMobileShareSaveBtn').disabled = true;
+            $('confirmMobileShareSaveBtn').textContent = `กำลังเตรียมชุดถัดไป (${nextBatch.length} รูป)...`;
+            const nextFiles = await preparePhotoBatchFiles(nextBatch, null, '');
+            $('confirmMobileShareSaveBtn').disabled = false;
+            if (nextFiles.length > 0) {
+              openMobileSaveSheet({ files: nextFiles, remainingQueue: restAfter, fallbackBlob: nextFiles[0], fallbackName: nextFiles[0].name });
+              return;
+            }
+          }
+          closeMobileSaveModal();
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      });
+
+      $('fallbackDirectDownloadBtn').addEventListener('click', async () => {
+        const files = pendingMobileSaveState.files || [];
+        if (files.length > 1) {
+          for (let i = 0; i < files.length; i++) {
+            triggerAnchorDownload(files[i], files[i].name);
+            if (i < files.length - 1) await new Promise(r => setTimeout(r, 260));
+          }
+        } else if (pendingMobileSaveState.fallbackBlob) {
+          triggerAnchorDownload(pendingMobileSaveState.fallbackBlob, pendingMobileSaveState.fallbackName);
+        }
+        closeMobileSaveModal();
+      });
 
       $('downloadSelectedBtn').addEventListener('click', () => { const a = getCurrentAlbum(); downloadZip(a.photos.filter(p => state.selectedPhotoIds.has(p.id)), a.title + '-selected', $('downloadSelectedBtn'), $('downloadSelectedLabel'), 'ดาวน์โหลดที่เลือก', false); });
       $('downloadSelectedSocialBtn').addEventListener('click', () => { const a = getCurrentAlbum(); downloadZip(a.photos.filter(p => state.selectedPhotoIds.has(p.id)), a.title + '-2048px', $('downloadSelectedSocialBtn'), $('downloadSelectedSocialLabel'), 'ที่เลือก Social (2048px)', true); });
@@ -3730,16 +4055,7 @@
         const blob = await exportIgStoryBlob();
         if (!blob) return;
         const fname = `${(alb ? alb.title : 'Story').replace(/\s+/g, '_')}_IG_Story_9x16.png`;
-        try {
-          const file = new File([blob], fname, { type: 'image/png' });
-          if (navigator.canShare && navigator.canShare({ files: [file] })) {
-            await navigator.share({ files: [file], title: alb ? alb.title : 'IG Story' });
-            return;
-          }
-        } catch (err) {
-          if (err && err.name === 'AbortError') return;
-        }
-        triggerDownload(blob, fname);
+        await triggerDownload(blob, fname);
         $('shareIgStoryBtn').textContent = 'เตรียมไฟล์ภาพ 9:16 สำเร็จ ✓';
         setTimeout(() => { $('shareIgStoryBtn').textContent = 'แชร์ลง IG Story / บันทึกรูปเข้ามือถือ'; }, 1800);
       });
@@ -3912,6 +4228,7 @@
         };
 
         // Instant Stale-While-Revalidate Paint (0ms wait if cached in localStorage!)
+        initInAppBrowserBanner();
         applyAlbumSelection();
         state.isInitialLoading = state.albums.length === 0;
         renderApp();
