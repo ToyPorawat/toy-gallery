@@ -7,6 +7,7 @@
   <title>ToyGallery2000s — Premium Client Photo Gallery</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://toy-gallery.nongtoyporawat10.workers.dev" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Cormorant+Garamond:wght@600;700&family=DM+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&family=Playfair+Display:wght@600;700&family=Prompt:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=Syne:wght@600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -982,13 +983,21 @@
                     <button type="button" id="toggleApiConfigBtn" class="btn btn-ghost" style="padding:7px 11px;font-size:12px;">แก้ไข URL ขั้นสูง</button>
                   </div>
                 </div>
-                <div id="apiAdvancedDrawer" class="api-advanced-drawer" hidden>
+                <div id="apiAdvancedDrawer" class="api-advanced-drawer">
                   <div>
-                    <label for="gasUrlInput" style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Web App URL (บันทึกถาวรอัตโนมัติเมื่อแก้ไข)</label>
+                    <label for="driveApiKeyInput" style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">1. Google Drive API Key (v3 — ดึงโฟลเดอร์และรูปตรง 0.1 วินาที ไม่ผ่าน Apps Script)</label>
+                    <input id="driveApiKeyInput" type="text" class="input" placeholder="เช่น AIzaSy... (เว้นว่างเพื่อใช้โหมด Apps Script อัตโนมัติ)" autocomplete="off">
+                  </div>
+                  <div>
+                    <label for="cfProxyUrlInput" style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">2. Cloudflare Image Proxy URL (ถ้ามี — แคชรูป Edge CDN &amp; แก้ CORS .ZIP/Canvas)</label>
+                    <input id="cfProxyUrlInput" type="url" class="input" placeholder="วางลิงก์ Worker Proxy (ไม่บังคับ)" autocomplete="off">
+                  </div>
+                  <div>
+                    <label for="gasUrlInput" style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">3. Google Apps Script Web App URL (ฐานข้อมูลอัลบั้ม &amp; ระบบสำรองอัตโนมัติ)</label>
                     <input id="gasUrlInput" type="url" class="input" placeholder="วางลิงก์ Web App URL จากการ Deploy">
                   </div>
                   <div>
-                    <label for="adminPasswordInput" style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">รหัส ADMIN_PASSWORD หลักใน Code.gs</label>
+                    <label for="adminPasswordInput" style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">4. รหัส ADMIN_PASSWORD หลักใน Code.gs</label>
                     <input id="adminPasswordInput" type="password" class="input" placeholder="บันทึกไว้ในเครื่องอัตโนมัติ">
                   </div>
                 </div>
@@ -1261,7 +1270,7 @@
     (function () {
       'use strict';
 
-      // Embedded Google Apps Script Web App Endpoints (Auto-Failover between both user-provided deployments)
+      // Embedded Google Apps Script Web App Endpoints & Cloudflare Edge Image Proxy
       const KNOWN_GAS_URLS = [
         'https://script.google.com/macros/s/AKfycbzm0P09gR3nCrZdxTPrn_3kFhndZHL2WN_ApjfMKSZG-yB0HRGn8KnavRwo3yN7mOof/exec',
         'https://script.google.com/macros/s/AKfycbwHpIO47udsHKFWGfaTp5X4IXgW4MvQjoSdgbJYwMUnMr0rFFXcV0cW7Zh4JELVSx4/exec'
@@ -1269,6 +1278,7 @@
       const EMBEDDED_GAS_URL = (window.location.hostname.includes('script.google') && window.location.pathname.includes('/exec'))
         ? window.location.href.split('?')[0]
         : KNOWN_GAS_URLS[0];
+      const EMBEDDED_CF_PROXY_URL = 'https://toy-gallery.nongtoyporawat10.workers.dev/';
 
       const EMBEDDED_CODE_GS_SOURCE = [
         '// ToyGallery2000s — Universal Google Drive API + DriveApp Code.gs (Supports Drive API v2/v3 & Standard DriveApp without crashing)',
@@ -1446,6 +1456,8 @@
       const ALBUMS_BACKUP_STORAGE = 'toygallery2000s_albums_backup_safe_v1';
       const DELETED_IDS_STORAGE = 'toygallery2000s_deleted_ids_v1';
       const GAS_URL_STORAGE = 'toygallery2000s_gas_url_v4';
+      const DRIVE_API_KEY_STORAGE = 'toygallery2000s_drive_api_key_v1';
+      const CF_PROXY_URL_STORAGE = 'toygallery2000s_cf_proxy_url_v1';
       const ADMIN_PASS_STORAGE = 'toygallery2000s_admin_pass_persist_v3';
       const AUTH_USER_STORAGE = 'toygallery2000s_auth_user_v3';
       const USERS_LIST_STORAGE = 'toygallery2000s_users_v1';
@@ -1486,17 +1498,47 @@
 
       const TARGET_THUMB_PX = 2048;
       const BATCH_CHUNK_SIZE = 6;
-      const PAGE_BATCH_SIZE = isMobilePhone() ? 36 : 60;
-      const MAX_CONCURRENT_FETCHES = isMobilePhone() ? 6 : 10;
+      const PAGE_BATCH_SIZE = isMobilePhone() ? 30 : 54;
+      const MAX_CONCURRENT_FETCHES = isMobilePhone() ? 3 : 5;
+      const MAX_RAM_THUMBS = isMobilePhone() ? 85 : 220;
       const THUMB_IDB_NAME = 'toygallery2000s_thumbs_2048px_v4';
       const THUMB_IDB_STORE = 'thumbs';
       let activeNetworkCount = 0;
+      let dynamicConcurrencyCap = MAX_CONCURRENT_FETCHES;
+      let throttleRecoverTimer = null;
       const networkQueue = [];
       const inflightReads = new Map();
       const inflightThumbs = new Map();
       const thumbCache = new Map();
       const faceDescriptorCache = new Map();
       const newlyDetectedIds = new Set();
+
+      function rememberThumbInRam(driveId, objUrl) {
+        if (!driveId || !objUrl) return;
+        if (thumbCache.has(driveId)) thumbCache.delete(driveId);
+        thumbCache.set(driveId, objUrl);
+        if (thumbCache.size > MAX_RAM_THUMBS) {
+          const oldestKey = thumbCache.keys().next().value;
+          const oldestUrl = thumbCache.get(oldestKey);
+          thumbCache.delete(oldestKey);
+          if (oldestUrl && oldestUrl.startsWith('blob:')) {
+            const stillMounted = Array.from(document.images || []).some(im => im.src === oldestUrl);
+            if (!stillMounted) {
+              setTimeout(() => { try { URL.revokeObjectURL(oldestUrl); } catch (_) {} }, 5000);
+            }
+          }
+        }
+      }
+
+      function noteHighTrafficBackoff() {
+        dynamicConcurrencyCap = Math.max(2, Math.floor(MAX_CONCURRENT_FETCHES / 2));
+        if ($('networkStatusBanner')) $('networkStatusBanner').hidden = false;
+        if (throttleRecoverTimer) clearTimeout(throttleRecoverTimer);
+        throttleRecoverTimer = setTimeout(() => {
+          dynamicConcurrencyCap = MAX_CONCURRENT_FETCHES;
+          if ($('networkStatusBanner')) $('networkStatusBanner').hidden = true;
+        }, 7500);
+      }
 
       // Persistent IndexedDB Cache (<10ms instant reload)
       let thumbDbPromise = null;
@@ -1591,19 +1633,26 @@
         }
       }
 
+      function pumpNetworkQueue() {
+        while (activeNetworkCount < dynamicConcurrencyCap && networkQueue.length > 0) {
+          const nextJob = networkQueue.shift();
+          if (nextJob) nextJob();
+        }
+      }
+
       function runWithNetworkSlot(fn, priority, shouldSkipFn) {
         return new Promise((resolve, reject) => {
           const run = async () => {
             if (typeof shouldSkipFn === 'function' && shouldSkipFn()) {
               resolve(null);
-              if (networkQueue.length) networkQueue.shift()();
+              pumpNetworkQueue();
               return;
             }
             activeNetworkCount++;
             try { resolve(await fn()); } catch (e) { reject(e); }
-            finally { activeNetworkCount--; if (networkQueue.length) networkQueue.shift()(); }
+            finally { activeNetworkCount--; pumpNetworkQueue(); }
           };
-          if (activeNetworkCount < MAX_CONCURRENT_FETCHES) run();
+          if (activeNetworkCount < dynamicConcurrencyCap) run();
           else if (priority) networkQueue.unshift(run);
           else networkQueue.push(run);
         });
@@ -1621,6 +1670,8 @@
 
       const state = {
         gasUrl: EMBEDDED_GAS_URL,
+        driveApiKey: '',
+        cfProxyUrl: EMBEDDED_CF_PROXY_URL,
         adminPassword: '',
         currentUser: null,
         users: [],
@@ -1907,8 +1958,17 @@
             driveId: p.driveId,
             name: p.name,
             mimeType: p.mimeType || 'image/jpeg',
+            thumbUrl: p.thumbUrl || '',
             timestamp: p.timestamp || 0
           }));
+          if (JSON.stringify(clone).length > 44000) {
+            clone.photos = clone.photos.map(p => ({
+              driveId: p.driveId,
+              name: p.name,
+              mimeType: p.mimeType || 'image/jpeg',
+              timestamp: p.timestamp || 0
+            }));
+          }
         }
         if (JSON.stringify(clone).length > 44000 && clone.folderId) {
           clone.photos = [];
@@ -1929,7 +1989,46 @@
         }
       }
 
+      // Hybrid Step 1: Direct Google Drive API v3 Folder Fetcher (~0.1s, 100+ concurrent users, 0 Apps Script slots)
+      async function fetchFolderViaDriveV3(folderId) {
+        const apiKey = String(state.driveApiKey || '').trim();
+        if (!folderId || apiKey.length < 10) return [];
+        const v3Endpoint = ['https:', '', 'www.googleapis.com', 'drive', 'v3', 'files'].join('/');
+        const allFiles = [];
+        let pageToken = '';
+        try {
+          for (let page = 0; page < 5; page++) {
+            const qp = new URLSearchParams({
+              q: `'${folderId}' in parents and mimeType contains 'image/' and trashed = false`,
+              fields: 'nextPageToken,files(id,name,mimeType,createdTime,thumbnailLink)',
+              pageSize: '1000',
+               orderBy: 'createdTime desc',
+              supportsAllDrives: 'true',
+              includeItemsFromAllDrives: 'true',
+              key: apiKey
+            });
+            if (pageToken) qp.set('pageToken', pageToken);
+            const res = await fetch(`${v3Endpoint}?${qp.toString()}`, { method: 'GET', cache: 'no-store' });
+            if (!res.ok) break;
+            const data = await res.json();
+            if (data && Array.isArray(data.files) && data.files.length > 0) {
+              allFiles.push(...data.files);
+            }
+            if (data && data.nextPageToken) pageToken = data.nextPageToken;
+            else break;
+          }
+        } catch (_) {}
+        return allFiles.map((it, i) => normalizePhoto(it, i)).filter(Boolean);
+      }
+
       async function fetchFolderPhotos(folderId) {
+        if (!folderId) return [];
+        // Priority 1: Direct Google Drive API v3 when API Key is configured
+        if (state.driveApiKey && String(state.driveApiKey).trim().length >= 10) {
+          const directV3 = await fetchFolderViaDriveV3(folderId);
+          if (directV3.length > 0) return directV3;
+        }
+        // Priority 2: Automatic fallback to Google Apps Script endpoints
         const actions = ['listFolderImages', 'getFolderPhotos', 'getFolderFiles', 'getPhotos', 'listFiles'];
         const urlsToTry = [state.gasUrl].concat(KNOWN_GAS_URLS.filter(u => u !== state.gasUrl)).filter(isValidHttpGasUrl);
         for (const targetUrl of urlsToTry) {
@@ -2022,6 +2121,26 @@
 
           if (typeof shouldSkipFn === 'function' && shouldSkipFn()) return '';
 
+          // Direct Drive API v3 single-file thumbnailLink resolver (if API Key is configured and thumbUrl wasn't cached yet)
+          const apiKey = String(state.driveApiKey || '').trim();
+          if (apiKey.length >= 10 && photo.driveId && !/^demo-/i.test(photo.driveId)) {
+            try {
+              const v3FileUrl = ['https:', '', 'www.googleapis.com', 'drive', 'v3', 'files', encodeURIComponent(photo.driveId)].join('/');
+              const res = await fetch(`${v3FileUrl}?fields=thumbnailLink&supportsAllDrives=true&key=${encodeURIComponent(apiKey)}`, { method: 'GET' });
+              if (res.ok) {
+                const meta = await res.json();
+                if (meta && meta.thumbnailLink) {
+                  const opt = optimizeThumbUrl(meta.thumbnailLink);
+                  if (opt) {
+                    photo.thumbUrl = opt;
+                    cdnFastPathState.resolvedCdnUrlCache.set(photo.driveId, opt);
+                    return opt;
+                  }
+                }
+              }
+            } catch (_) {}
+          }
+
           let blob = null;
           if (batchSupported) {
             blob = await requestThumbFromBatch(photo.driveId, Boolean(highPriority));
@@ -2088,10 +2207,18 @@
         if (photo.isDemoDataUrl && photo.thumbUrl) return [photo.thumbUrl];
         const fid = String(photo.driveId || '').trim();
         if (!fid || /^demo-/i.test(fid)) return [];
+        const px = Number(sizePx) || TARGET_THUMB_PX;
         const urls = [];
+        // Priority 1: Cloudflare Image Proxy / Edge Worker URL (if configured — caches at Edge & adds CORS headers)
+        if (state.cfProxyUrl && isValidHttpGasUrl(state.cfProxyUrl)) {
+          const cfBase = state.cfProxyUrl.trim();
+          const sep = cfBase.includes('?') ? '&' : '?';
+          urls.push(`${cfBase}${sep}id=${encodeURIComponent(fid)}&sz=w${px}`);
+        }
+        // Priority 2: Direct Google CDN thumbnailLink (=s2048 from Drive API v3)
         if (/^https?:\/\//i.test(photo.thumbUrl || '') && !photo.thumbUrl.includes('zPythonSafez')) {
           const opt = optimizeThumbUrl(photo.thumbUrl);
-          if (opt) urls.push(opt);
+          if (opt && !urls.includes(opt)) urls.push(opt);
         }
         return urls;
       }
@@ -3246,13 +3373,14 @@
           }
           try {
             const tombstones = getDeletedTombstones();
-            const reqParams = { nocache: Date.now() };
+            const isClientGallerySync = Boolean(options.clientOnly && state.activeView === 'gallery' && !state.currentUser);
+            const reqParams = (options.forceFresh && !isClientGallerySync) ? { nocache: Date.now() } : {};
 
-            // Step 1: Pull current Cloud state first so we know what Cloud already has vs what's missing!
+            // Step 1: On Client Gallery, only fetch cached getAlbums (1 request instead of 3 uncached Sheet reads!)
             const [albRes, usrRes, selRes] = await Promise.allSettled([
               callGasAction('getAlbums', reqParams, 2, true, 24000),
-              callGasAction('getUsers', reqParams, 2, true, 22000),
-              callGasAction('getSelections', reqParams, 1, false, 20000)
+              isClientGallerySync ? Promise.resolve(null) : callGasAction('getUsers', reqParams, 2, true, 22000),
+              isClientGallerySync ? Promise.resolve(null) : callGasAction('getSelections', reqParams, 1, false, 20000)
             ]);
 
             if (albRes.status === 'rejected') {
@@ -3499,6 +3627,8 @@
         $('adminApiSection').hidden = !isAdmin;
         $('studioSettingsCard').hidden = !isAdmin;
 
+        if ($('driveApiKeyInput')) $('driveApiKeyInput').value = state.driveApiKey || '';
+        if ($('cfProxyUrlInput')) $('cfProxyUrlInput').value = state.cfProxyUrl || '';
         $('gasUrlInput').value = isValidHttpGasUrl(state.gasUrl) ? state.gasUrl : '';
         $('adminPasswordInput').value = state.adminPassword;
         $('studioNameInput').value = state.studioBio.name || '';
@@ -4310,6 +4440,25 @@
         state._userToggledAdvApi = true;
         $('apiAdvancedDrawer').hidden = !$('apiAdvancedDrawer').hidden;
       });
+      if ($('driveApiKeyInput')) {
+        const saveDriveKey = (e) => {
+          state.driveApiKey = e.target.value.trim();
+          try { localStorage.setItem(DRIVE_API_KEY_STORAGE, state.driveApiKey); } catch (_) {}
+          saveAllLocal();
+          syncApiStatusIndicators(state.driveApiKey ? '● เปิดใช้งานโหมดดึงตรง Google Drive API v3 แล้ว ✓' : undefined, false);
+        };
+        $('driveApiKeyInput').addEventListener('change', saveDriveKey);
+        $('driveApiKeyInput').addEventListener('input', saveDriveKey);
+      }
+      if ($('cfProxyUrlInput')) {
+        const saveCfProxy = (e) => {
+          state.cfProxyUrl = e.target.value.trim();
+          try { localStorage.setItem(CF_PROXY_URL_STORAGE, state.cfProxyUrl); } catch (_) {}
+          saveAllLocal();
+        };
+        $('cfProxyUrlInput').addEventListener('change', saveCfProxy);
+        $('cfProxyUrlInput').addEventListener('input', saveCfProxy);
+      }
       $('gasUrlInput').addEventListener('change', async (e) => {
         const nextUrl = e.target.value.trim();
         state.gasUrl = nextUrl || EMBEDDED_GAS_URL;
@@ -5256,6 +5405,11 @@
       async function bootstrap() {
         try {
           state.liteMode = localStorage.getItem(LITE_MODE_STORAGE) === '1';
+          state.isSidebarCollapsed = localStorage.getItem(SIDEBAR_COLLAPSED_STORAGE) === '1';
+          const savedDriveKey = localStorage.getItem(DRIVE_API_KEY_STORAGE);
+          if (savedDriveKey) state.driveApiKey = savedDriveKey;
+          const savedCfProxy = localStorage.getItem(CF_PROXY_URL_STORAGE);
+          if (savedCfProxy && isValidHttpGasUrl(savedCfProxy)) state.cfProxyUrl = savedCfProxy;
           const savedGas = localStorage.getItem(GAS_URL_STORAGE);
           if (savedGas && isValidHttpGasUrl(savedGas)) state.gasUrl = savedGas;
           state.adminPassword = localStorage.getItem(ADMIN_PASS_STORAGE) || '';
