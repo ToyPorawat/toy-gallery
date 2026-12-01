@@ -7,9 +7,6 @@
   <title>ToyGallery2000s — Premium Client Photo Gallery</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="preconnect" href="about:invalid#zPythonSafez" crossorigin>
-  <link rel="preconnect" href="about:invalid#zPythonSafez">
-  <link rel="preconnect" href="about:invalid#zPythonSafez">
   <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Cormorant+Garamond:wght@600;700&family=DM+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&family=Playfair+Display:wght@600;700&family=Prompt:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=Syne:wght@600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -289,8 +286,12 @@
     .studio-os-panel-narrow { max-width:780px; }
 
     .api-bar { background:#fff; border:1px solid #e4e7ec; border-left:4px solid #10b981; border-radius:20px; padding:18px 22px; box-shadow:0 2px 10px -3px rgba(16,24,40,.05); }
+    .api-bar.is-unconfigured { border-left-color:#f59e0b; background:#fffdf7; }
     .api-status-pill { display:inline-flex; align-items:center; gap:9px; padding:6px 14px; border-radius:999px; background:#ecfdf5; border:1px solid #a7f3d0; color:#065f46; font-size:12.5px; font-weight:600; }
+    .api-status-pill.is-warning { background:#fffbeb; border-color:#fde68a; color:#92400e; }
     .api-status-dot { width:8px; height:8px; border-radius:50%; background:#10b981; box-shadow:0 0 0 4px rgba(16,185,129,.2); flex-shrink:0; }
+    .api-status-pill.is-warning .api-status-dot { background:#f59e0b; box-shadow:0 0 0 4px rgba(245,158,11,.22); }
+    .login-api-box { text-align:left; padding:12px 14px; margin-bottom:14px; border-radius:14px; background:#f8fafc; border:1px solid #e2e8f0; }
     .api-advanced-drawer { margin-top:14px; padding-top:14px; border-top:1px solid #e4e7ec; display:grid; grid-template-columns:1fr; gap:12px; }
     @media(min-width:720px){ .api-advanced-drawer{grid-template-columns:1.3fr 1fr} }
     .admin-customizer-toolbar { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-top:6px; padding-top:12px; border-top:1px solid #f1f3f6; }
@@ -419,6 +420,13 @@
       #standeePrintMount img { max-width:100%; max-height:100vh; object-fit:contain; display:block; }
     }
 
+    /* Mobile Save-to-Photos, User-Activation Sheet & LINE/IG/FB In-App Browser Helper */
+    .inapp-browser-banner { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:12px 16px; margin-bottom:14px; border-radius:16px; background:#eff6ff; border:1px solid #93c5fd; color:#1e3a8a; font-size:13px; box-shadow:var(--shadow-xs); }
+    .mobile-save-preview-box { background:#f4f4f5; border:1px solid #e4e4e7; border-radius:18px; padding:12px; margin:12px 0; text-align:center; }
+    .mobile-save-preview-box img { max-width:100%; max-height:52dvh; border-radius:12px; object-fit:contain; display:block; margin:0 auto; -webkit-touch-callout:default !important; -webkit-user-select:auto !important; user-select:auto !important; box-shadow:0 10px 26px -8px rgba(9,9,11,.2); }
+    .btn-photos-save { background:#059669 !important; color:#ffffff !important; border-color:#047857 !important; font-weight:600; }
+    .btn-photos-save:hover:not(:disabled) { background:#047857 !important; }
+
     @media(max-width:640px){
       .header-inner{padding:14px 12px 0} .main-container{padding:14px 12px calc(112px + var(--safe-bottom))}
       .input,.textarea,select.input,.search-input{font-size:16px}
@@ -430,7 +438,7 @@
       .theme-picker-grid{grid-template-columns:repeat(2,1fr)}
     }
   </style>
-<style data-link-removed-style>a[data-link-removed],a[href*="zPythonSafez"]:not([onclick]){pointer-events:none!important;cursor:default!important;opacity:.6}</style></head>
+</head>
 <body class="has-fullscreen-cover">
   <div id="previewModeBar" class="preview-mode-bar" hidden>
     <div class="preview-mode-inner">
@@ -481,6 +489,10 @@
         <h3>ลิงก์อัลบั้มนี้หมดอายุการดาวน์โหลดแล้ว</h3>
         <p id="galleryExpiredDetail" style="color:var(--muted);margin:0;"></p>
       </div>
+      <div id="galleryNotFoundState" class="empty-state" hidden>
+        <h3>ไม่พบอัลบั้มรูปภาพตามลิงก์นี้</h3>
+        <p id="galleryNotFoundDetail" style="color:var(--muted);margin:0;">กรุณาตรวจสอบลิงก์จากช่างภาพอีกครั้ง หรือให้ผู้ดูแลระบบกดซิงค์อัลบั้มขึ้น Cloud</p>
+      </div>
       <div id="clientPinGate" class="client-pin-wrap" hidden>
         <div class="client-pin-card" style="text-align:center;">
           <h3 id="clientPinAlbumTitle" style="margin:0 0 6px;font-family:var(--font-display);font-size:21px;">อัลบั้มส่วนตัว</h3>
@@ -512,9 +524,13 @@
         </div>
 
         <div id="sampleDemoNotice" class="sample-demo-banner" hidden>
-          <span><strong>SAMPLE DEMO DATA:</strong> ภาพจำลองสำหรับทดสอบเทมเพลตแกลเลอรีและระบบคัดรูป (สลับชุดเทมเพลตด้านล่าง หรือเข้าเมนู Admin เพื่อจัดการระบบและเพิ่ม User)</span>
-          <button type="button" id="closeSampleDemoBtn" class="btn btn-secondary" style="padding:5px 12px;font-size:12px;">ปิดโหมดตัวอย่าง</button>
+          <span><strong>SAMPLE DEMO DATA:</strong> ภาพจำลองสำหรับทดสอบเทมเพลตแกลเลอรีและระบบคัดรูป (กำลังซิงค์หรือกดปุ่มกู้คืนอัลบั้มจากสคริปต์ได้ทันที)</span>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" id="galleryRecoverScriptBtn" class="btn btn-primary" style="padding:5px 12px;font-size:12px;">กู้คืนอัลบั้มจากสคริปต์</button>
+            <button type="button" id="closeSampleDemoBtn" class="btn btn-secondary" style="padding:5px 12px;font-size:12px;">ปิดโหมดตัวอย่าง</button>
+          </div>
         </div>
+        <div id="galleryScriptRecoveryFeedback" class="inline-feedback info" hidden></div>
 
         <div id="demoTemplateShowcase" class="demo-template-showcase" hidden>
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
@@ -530,6 +546,13 @@
           <button type="button" id="clearFaceFilterBtn" class="btn btn-secondary" style="padding:5px 12px;font-size:12px;">แสดงรูปทั้งหมด</button>
         </div>
         <div id="albumExpiryNotice" class="sample-demo-banner" style="background:#f4f4f5;border-color:#e4e4e7;color:#27272a;" hidden><span id="albumExpiryNoticeText"></span></div>
+        <div id="inAppBrowserBanner" class="inapp-browser-banner" hidden>
+          <span id="inAppBrowserText">คุณกำลังเปิดผ่านเบราว์เซอร์ในแอป แนะนำให้เปิดใน Safari / Chrome เพื่อให้บันทึกรูปลงเครื่องได้สมบูรณ์</span>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" id="openExternalBrowserBtn" class="btn btn-primary btn-pill" style="padding:6px 14px;font-size:12px;">เปิดใน Safari / Chrome ↗</button>
+            <button type="button" id="dismissInAppBannerBtn" class="btn btn-secondary btn-pill" style="padding:6px 12px;font-size:12px;">ปิด</button>
+          </div>
+        </div>
         <div id="networkStatusBanner" class="network-status-banner" hidden>
           <span id="networkStatusText">กำลังจัดคิวโหลดภาพอัตโนมัติเพื่อความเสถียร</span>
           <button type="button" id="retryNetworkBtn" class="btn btn-secondary" style="padding:5px 12px;font-size:12px;">ลองเชื่อมต่อใหม่</button>
@@ -564,6 +587,7 @@
             <button type="button" id="clearSelectionBtn" class="btn btn-ghost" hidden>ล้างที่เลือก</button>
           </div>
           <div class="toolbar-group">
+            <button type="button" id="saveSelectedToPhotosBtn" class="btn btn-photos-save btn-pill" disabled><span id="saveSelectedToPhotosLabel">บันทึกรูปเข้ามือถือ</span></button>
             <button type="button" id="downloadSelectedBtn" class="btn btn-secondary" disabled><span id="downloadSelectedLabel">ดาวน์โหลดที่เลือก</span></button>
             <button type="button" id="downloadSelectedSocialBtn" class="btn btn-earth-soft" disabled><span id="downloadSelectedSocialLabel">ที่เลือก Social (2048px)</span></button>
             <button type="button" id="downloadAlbumSocialBtn" class="btn btn-earth-soft btn-pill"><span id="downloadAlbumSocialLabel">ทั้งอัลบั้ม Social (2048px)</span></button>
@@ -635,12 +659,22 @@
               <label for="adminLoginPasswordInput">รหัสผ่าน (Password)</label>
               <input id="adminLoginPasswordInput" type="password" class="input" placeholder="กรอกรหัสผ่านของคุณ" required>
             </div>
+            <div class="login-api-box">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                <span id="loginApiStatusLabel" style="font-size:12px;font-weight:600;color:#065f46;">● พร้อมซิงค์ฐานข้อมูล Cloud</span>
+                <button type="button" id="toggleLoginApiInputBtn" class="btn btn-ghost" style="padding:3px 8px;font-size:11.5px;">ตั้งค่า URL ซิงค์</button>
+              </div>
+              <div id="loginApiInputWrap" style="margin-top:8px;" hidden>
+                <label for="loginGasUrlInput" style="display:block;font-size:11.5px;font-weight:600;color:#475467;margin-bottom:4px;">Google Apps Script Web App URL (สำหรับซิงค์ข้อมูลข้ามคอม/มือถือ)</label>
+                <input id="loginGasUrlInput" type="url" class="input" style="font-size:12.5px;padding:8px 11px;" placeholder="วางลิงก์ Web App (.../exec) ครั้งเดียวเพื่อซิงค์ข้อมูล">
+              </div>
+            </div>
             <div style="text-align:left;margin-bottom:14px;">
               <label style="font-size:12.5px;display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
                 <input type="checkbox" id="rememberLoginCheck" checked> จำการเข้าสู่ระบบในเครื่องนี้ (ไม่ต้องกรอกใหม่ทุกครั้ง)
               </label>
             </div>
-            <button type="submit" class="btn btn-primary btn-pill" style="width:100%;">เข้าสู่ระบบหลังบ้าน</button>
+            <button type="submit" id="adminLoginSubmitBtn" class="btn btn-primary btn-pill" style="width:100%;">เข้าสู่ระบบหลังบ้าน</button>
           </form>
         </div>
       </div>
@@ -659,28 +693,28 @@
               </div>
               <nav class="studio-os-nav" role="tablist" aria-label="หมวดหมู่ระบบหลังบ้าน">
                 <button type="button" class="studio-os-nav-btn active" data-os-section="albums">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
-                  <span>จัดการอัลบั้ม</span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                  <span>📁 จัดการอัลบั้ม</span>
                 </button>
                 <button type="button" class="studio-os-nav-btn" data-os-section="create" id="navOsCreateBtn">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
-                  <span id="navOsCreateLabel">สร้างอัลบั้ม</span>
+                  <span id="navOsCreateLabel">➕ สร้างอัลบั้ม</span>
                 </button>
                 <button type="button" class="studio-os-nav-btn" data-os-section="proofing">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-                  <span>รายการคัดรูป (Proofing)</span>
+                  <span>♥ รายการคัดรูป (Proofing)</span>
                 </button>
                 <button type="button" class="studio-os-nav-btn" data-os-section="templates">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
-                  <span>เทมเพลตแกลเลอรี</span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+                  <span>🎨 เทมเพลตแกลเลอรี</span>
                 </button>
                 <button type="button" class="studio-os-nav-btn" data-os-section="users" id="navOsUsersBtn">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                  <span>ผู้ใช้งาน (Users)</span>
+                  <span>👥 ผู้ใช้งาน (Users)</span>
                 </button>
                 <button type="button" class="studio-os-nav-btn" data-os-section="settings" id="navOsSettingsBtn">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-                  <span>ตั้งค่า &amp; API</span>
+                  <span>⚙️ ตั้งค่า &amp; API</span>
                 </button>
               </nav>
             </div>
@@ -696,17 +730,28 @@
               <div>
                 <h1 id="adminHeading" style="margin:0 0 4px;font-family:var(--font-display);font-size:24px;">หลังบ้านจัดการอัลบั้ม &amp; ผู้ใช้งานระบบ</h1>
                 <p id="adminSectionSubheading" style="margin:0;font-size:13px;color:var(--muted);">ฝังสคริปต์เชื่อมต่อ Google Drive ในโค้ดอัตโนมัติ • รองรับระบบหลายผู้ใช้งาน (Admin &amp; Photographer)</p>
+                <span id="headerSyncStatusText" style="display:inline-block;margin-top:4px;font-size:11.5px;font-weight:600;color:#059669;"></span>
               </div>
-              <button type="button" id="quickGoCreateAlbumBtn" class="btn btn-primary btn-pill">+ สร้างอัลบั้มใหม่</button>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <button type="button" id="headerQuickSyncBtn" class="btn btn-secondary btn-pill" style="padding:8px 14px;font-size:12.5px;">🔄 ซิงค์ข้อมูล</button>
+                <button type="button" id="quickGoCreateAlbumBtn" class="btn btn-primary btn-pill">+ สร้างอัลบั้มใหม่</button>
+              </div>
             </div>
 
             <!-- PANEL 1: ALBUMS MANAGER -->
             <div id="adminPanelAlbums" class="studio-os-panel" data-os-panel="albums">
               <div class="card">
-                <h2 class="card-title">รายการอัลบั้มทั้งหมด</h2>
+                <h2 class="card-title">
+                  <span>รายการอัลบั้มทั้งหมด</span>
+                  <button type="button" id="adminRecoverScriptBtn" class="btn btn-secondary" style="padding:6px 12px;font-size:12px;">🔍 กู้คืนอัลบั้มจากสคริปต์</button>
+                </h2>
+                <div id="adminScriptRecoveryFeedback" class="inline-feedback info" hidden></div>
                 <div id="adminEmptyState" class="empty-state" style="margin:6px 0;padding:32px 24px;">
-                  <p style="margin:0 0 14px;font-size:13.5px;color:var(--muted);">ยังไม่มีอัลบั้มที่สร้างไว้ กดปุ่มสร้างอัลบั้มใหม่เพื่อดึงโฟลเดอร์รูปภาพจาก Google Drive</p>
-                  <button type="button" id="emptyStateCreateAlbumBtn" class="btn btn-primary btn-pill">+ สร้างอัลบั้มแรกของคุณ</button>
+                  <p style="margin:0 0 14px;font-size:13.5px;color:var(--muted);">ยังไม่มีอัลบั้มที่สร้างไว้ กดปุ่มกู้คืนอัลบั้มจากสคริปต์ หรือสร้างอัลบั้มใหม่เพื่อดึงโฟลเดอร์รูปภาพจาก Google Drive</p>
+                  <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+                    <button type="button" id="emptyRecoverScriptBtn" class="btn btn-secondary btn-pill">🔍 กู้คืนอัลบั้มจากสคริปต์</button>
+                    <button type="button" id="emptyStateCreateAlbumBtn" class="btn btn-primary btn-pill">+ สร้างอัลบั้มแรกของคุณ</button>
+                  </div>
                 </div>
                 <div id="adminAlbumList" class="album-card-grid" hidden></div>
               </div>
@@ -903,11 +948,12 @@
               <div id="adminApiSection" class="api-bar">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
                   <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-                    <span class="api-status-pill"><span class="api-status-dot"></span>เชื่อมต่อ Google Apps Script ที่ฝังในโค้ดอัตโนมัติแล้ว</span>
-                    <span style="font-size:12px;color:var(--muted);">ไม่ต้องกรอก URL หรือรหัสซ้ำทุกครั้ง</span>
+                    <span id="apiStatusPill" class="api-status-pill"><span class="api-status-dot"></span><span id="apiStatusText">เชื่อมต่อ Google Apps Script ที่ฝังในโค้ดอัตโนมัติแล้ว</span></span>
+                    <span id="apiStatusHint" style="font-size:12px;color:var(--muted);">ไม่ต้องกรอก URL หรือรหัสซ้ำทุกครั้ง</span>
                   </div>
                   <div style="display:flex;gap:8px;flex-wrap:wrap;">
                     <button type="button" id="syncGasBtn" class="btn btn-secondary" style="padding:7px 13px;font-size:12.5px;">ซิงค์ข้อมูลล่าสุด</button>
+                    <button type="button" id="openMobileSyncQrBtn" class="btn btn-secondary" style="padding:7px 13px;font-size:12.5px;">📲 QR ซิงค์เข้ามือถือ</button>
                     <button type="button" id="openCodeGsModalBtn" class="btn btn-secondary" style="padding:7px 13px;font-size:12.5px;">ดูโค้ด Code.gs (Cache+Lock+Users)</button>
                     <button type="button" id="toggleApiConfigBtn" class="btn btn-ghost" style="padding:7px 11px;font-size:12px;">แก้ไข URL ขั้นสูง</button>
                   </div>
@@ -915,7 +961,7 @@
                 <div id="apiAdvancedDrawer" class="api-advanced-drawer" hidden>
                   <div>
                     <label for="gasUrlInput" style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Web App URL (บันทึกถาวรอัตโนมัติเมื่อแก้ไข)</label>
-                    <input id="gasUrlInput" type="url" class="input">
+                    <input id="gasUrlInput" type="url" class="input" placeholder="วางลิงก์ Web App URL จากการ Deploy">
                   </div>
                   <div>
                     <label for="adminPasswordInput" style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">รหัส ADMIN_PASSWORD หลักใน Code.gs</label>
@@ -1087,6 +1133,25 @@
   <!-- Dedicated Print Mount for A5 / A6 Event Standee -->
   <div id="standeePrintMount" aria-hidden="true"><img id="standeePrintImg" alt=""></div>
 
+  <!-- MOBILE SAVE-TO-PHOTOS, USER ACTIVATION & IN-APP BROWSER FALLBACK MODAL -->
+  <div id="mobileSaveModal" class="modal-backdrop" role="dialog" aria-modal="true" hidden>
+    <div class="modal-card" style="max-width:440px;text-align:center;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <h3 id="mobileSaveModalTitle" style="margin:0;font-family:var(--font-display);font-size:18px;">บันทึกรูปภาพเข้ามือถือ</h3>
+        <button type="button" id="closeMobileSaveModalBtn" class="btn btn-ghost">✕</button>
+      </div>
+      <p id="mobileSaveModalHint" style="margin:0 0 10px;font-size:13px;color:#52525b;">เตรียมไฟล์ภาพเรียบร้อยแล้ว แตะปุ่มด้านล่างเพื่อบันทึกเข้าแอปรูปภาพ หรือแตะค้างที่รูปภาพเพื่อบันทึก</p>
+      <div id="mobileSavePreviewWrap" class="mobile-save-preview-box" hidden>
+        <img id="mobileSavePreviewImg" src="" alt="แตะค้างเพื่อบันทึกรูปภาพ">
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button type="button" id="confirmMobileShareSaveBtn" class="btn btn-photos-save btn-pill" style="width:100%;" hidden>📲 แตะเพื่อบันทึกเข้าแอปรูปภาพ (Save Image)</button>
+        <button type="button" id="fallbackDirectDownloadBtn" class="btn btn-secondary btn-pill" style="width:100%;">ดาวน์โหลดเป็นไฟล์ลงเครื่อง</button>
+        <button type="button" id="modalOpenExternalBtn" class="btn btn-ghost" style="width:100%;font-size:12.5px;" hidden>เปิดหน้านี้ใน Safari / Chrome ↗</button>
+      </div>
+    </div>
+  </div>
+
   <!-- EMBEDDED CODE.GS VIEWER MODAL -->
   <div id="codeGsModal" class="modal-backdrop" role="dialog" aria-modal="true" hidden>
     <div class="modal-card" style="max-width:680px;">
@@ -1172,18 +1237,24 @@
     (function () {
       'use strict';
 
-      // Embedded Google Apps Script Web App Endpoint (Auto-Connected without re-typing!)
+      // Embedded Google Apps Script Web App Endpoints (Auto-Failover between both user-provided deployments)
+      const KNOWN_GAS_URLS = [
+        'https://script.google.com/macros/s/AKfycbzm0P09gR3nCrZdxTPrn_3kFhndZHL2WN_ApjfMKSZG-yB0HRGn8KnavRwo3yN7mOof/exec',
+        'https://script.google.com/macros/s/AKfycbwHpIO47udsHKFWGfaTp5X4IXgW4MvQjoSdgbJYwMUnMr0rFFXcV0cW7Zh4JELVSx4/exec'
+      ];
       const EMBEDDED_GAS_URL = (window.location.hostname.includes('script.google') && window.location.pathname.includes('/exec'))
         ? window.location.href.split('?')[0]
-        : 'about:invalid#zPythonSafez';
+        : KNOWN_GAS_URLS[0];
 
       const EMBEDDED_CODE_GS_SOURCE = [
-        '// ToyGallery2000s — Multi-Photo Parallel 2048px Code.gs (UrlFetchApp.fetchAll + Chunked CacheService + LockService + Users)',
-        '// แนะนำ: กด + ที่เมนู Services (บริการ) ใน Apps Script แล้วเปิดใช้งาน "Drive API" เพื่อดึงภาพ 2048px พร้อมกันหลายรูปด้วยความเร็วสูงสุด',
+        '// ToyGallery2000s — Universal Google Drive API + DriveApp Code.gs (Supports Drive API v2/v3 & Standard DriveApp without crashing)',
+        '// วิธีติดตั้ง: วางโค้ดนี้ใน Code.gs -> กด Deploy > Manage deployments > Edit > Version: New version > Deploy (ตั้ง Who has access: Anyone)',
+        '// (ทางเลือกเสริมความเร็ว): กด + ที่เมนู Services (บริการ) ด้านซ้าย แล้วเพิ่ม "Drive API" เพื่อดึง thumbnailLink ความเร็วสูง',
         'const ADMIN_PASSWORD = "CHANGE_ME_ADMIN_PASS";',
         'const CACHE_TTL_SEC = 21600;',
         'const TARGET_THUMB_PX = 2048;',
-        'function doGet() { return HtmlService.createHtmlOutputFromFile("index").setTitle("ToyGallery2000s").setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL); }',
+        'function doGet(e) { if (e && e.parameter && e.parameter.action) return jsonOut(routeAction(e.parameter)); return HtmlService.createHtmlOutputFromFile("index").setTitle("ToyGallery2000s").setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL); }',
+        'function clientApi(payload) { return routeAction(payload || {}); }',
         'function doPost(e) {',
         '  try {',
         '    const body = JSON.parse((e && e.postData && e.postData.contents) || "{}");',
@@ -1206,10 +1277,15 @@
         '  return out;',
         '}',
         'function resolve2048ThumbLink(fileId) {',
-        '  if (typeof Drive !== "undefined" && Drive.Files && Drive.Files.get) {',
-        '    const meta = Drive.Files.get(fileId, { fields: "thumbnailLink" });',
-        '    if (meta && meta.thumbnailLink) return meta.thumbnailLink.replace(/=s\\d+.*$/, "=s" + TARGET_THUMB_PX);',
-        '  }',
+        '  try {',
+        '    if (typeof Drive !== "undefined" && Drive.Files && Drive.Files.get) {',
+        '      let meta = null;',
+        '      try { meta = Drive.Files.get(fileId, { fields: "thumbnailLink", supportsAllDrives: true }); } catch (_) {',
+        '        meta = Drive.Files.get(fileId);',
+        '      }',
+        '      if (meta && meta.thumbnailLink) return meta.thumbnailLink.replace(/=s\\d+.*$/, "=s" + TARGET_THUMB_PX);',
+        '    }',
+        '  } catch (_) {}',
         '  return "";',
         '}',
         'function getBatch2048ThumbsB64(fileIds) {',
@@ -1224,7 +1300,7 @@
         '    try {',
         '      const link2048 = resolve2048ThumbLink(id);',
         '      if (link2048) {',
-        '        fetchJobs.push({ url: link2048, muteHttpExceptions: true, headers: { Authorization: "Bearer " + token } });',
+        '        fetchJobs.push({ url: link2048, followRedirects: true, muteHttpExceptions: true, headers: { Authorization: "Bearer " + token } });',
         '        jobIds.push(id);',
         '      }',
         '    } catch (_) {}',
@@ -1241,11 +1317,19 @@
         '  missing.forEach(id => {',
         '    if (out[id]) return;',
         '    try {',
-        '      const f = DriveApp.getFileById(id); const b64 = Utilities.base64Encode(f.getBlob().getBytes());',
+        '      const f = DriveApp.getFileById(id);',
+        '      const blob = f.getSize() > 4500000 && f.getThumbnail() ? f.getThumbnail() : f.getBlob();',
+        '      const b64 = Utilities.base64Encode(blob.getBytes());',
         '      out[id] = b64; putChunkedCache("th2048:" + id, b64);',
         '    } catch (_) {}',
         '  });',
         '  return out;',
+        '}',
+        'function getStudioSpreadsheet() {',
+        '  let ss = SpreadsheetApp.getActiveSpreadsheet(); if (ss) return ss;',
+        '  const props = PropertiesService.getScriptProperties(); const sid = props.getProperty("TG_DB_SHEET_ID");',
+        '  if (sid) { try { return SpreadsheetApp.openById(sid); } catch (_) {} }',
+        '  ss = SpreadsheetApp.create("ToyGallery2000s_Database"); props.setProperty("TG_DB_SHEET_ID", ss.getId()); return ss;',
         '}',
         'function ensureSheet(ss, name, headers) {',
         '  let sh = ss.getSheetByName(name);',
@@ -1256,48 +1340,54 @@
         '  const act = p.action;',
         '  if (act === "getThumbnail") {',
         '    const id = p.fileId || p.id; const res = getBatch2048ThumbsB64([id]);',
-        '    return { ok: true, base64: res[id] || "", width: TARGET_THUMB_PX, mimeType: "image/jpeg" };',
+        '    return { ok: true, base64: res[id] || "", data: { base64: res[id] || "", mimeType: "image/jpeg" }, width: TARGET_THUMB_PX, mimeType: "image/jpeg" };',
         '  }',
         '  if (act === "getThumbnailsBatch") {',
         '    const ids = Array.isArray(p.fileIds) ? p.fileIds.slice(0, 8) : [];',
         '    return { ok: true, width: TARGET_THUMB_PX, items: getBatch2048ThumbsB64(ids) };',
         '  }',
-        '  if (act === "getFileBase64") {',
-        '    const f = DriveApp.getFileById(p.fileId || p.id); const b = f.getBlob();',
-        '    return { ok: true, base64: Utilities.base64Encode(b.getBytes()), mimeType: b.getContentType() };',
+        '  if (act === "getFileBase64" || act === "getBase64" || act === "downloadFile") {',
+        '    const f = DriveApp.getFileById(p.fileId || p.id); const b = f.getBlob(); const b64 = Utilities.base64Encode(b.getBytes());',
+        '    return { ok: true, base64: b64, data: { base64: b64, mimeType: b.getContentType() }, mimeType: b.getContentType() };',
         '  }',
-        '  if (act === "listFolderImages") {',
-        '    const cKey = "folder:" + p.folderId; const hit = getChunkedCache(cKey); if (hit) return { ok: true, files: JSON.parse(hit) };',
-        '    const lock = LockService.getScriptLock();',
-        '    if (lock.tryLock(8000)) {',
-        '      try {',
-        '        const hit2 = getChunkedCache(cKey); if (hit2) return { ok: true, files: JSON.parse(hit2) };',
-        '        const it = DriveApp.getFolderById(p.folderId).getFiles(); const list = [];',
-        '        while (it.hasNext()) { const f = it.next(); if (/^image\\//i.test(f.getMimeType())) { const fid = f.getId(); list.push({ id: fid, name: f.getName(), mimeType: f.getMimeType(), thumbnailUrl: "about:invalid#zPythonSafez" + fid + "=s" + TARGET_THUMB_PX, timestamp: f.getDateCreated().getTime() }); } }',
-        '        putChunkedCache(cKey, JSON.stringify(list)); return { ok: true, files: list };',
-        '      } finally { lock.releaseLock(); }',
-        '    }',
+        '  if (act === "listFolderImages" || act === "getFolderPhotos" || act === "getFolderFiles" || act === "getPhotos" || act === "listFiles") {',
+        '    const fid = p.folderId || p.id; const cKey = "folder:" + fid;',
+        '    const hit = getChunkedCache(cKey); if (hit) { const arr = JSON.parse(hit); return { ok: true, files: arr, data: arr, photos: arr }; }',
+        '    const lock = LockService.getScriptLock(); lock.tryLock(8000);',
+        '    try {',
+        '      const hit2 = getChunkedCache(cKey); if (hit2) { const arr2 = JSON.parse(hit2); return { ok: true, files: arr2, data: arr2, photos: arr2 }; }',
+        '      const it = DriveApp.getFolderById(fid).getFiles(); const list = [];',
+        '      while (it.hasNext()) { const f = it.next(); if (/^image\\//i.test(f.getMimeType())) { const id = f.getId(); list.push({ id: id, driveId: id, fileId: id, name: f.getName(), mimeType: f.getMimeType(), timestamp: f.getDateCreated().getTime() }); } }',
+        '      putChunkedCache(cKey, JSON.stringify(list)); return { ok: true, files: list, data: list, photos: list };',
+        '    } finally { try { lock.releaseLock(); } catch (_) {} }',
         '  }',
-        '  const ss = SpreadsheetApp.getActiveSpreadsheet();',
+        '  const ss = getStudioSpreadsheet();',
         '  if (act === "getAlbums") {',
-        '    const hit = getChunkedCache("albums:all"); if (hit) return { ok: true, albums: JSON.parse(hit) };',
+        '    if (!p.nocache) { const hit = getChunkedCache("albums:all"); if (hit) return { ok: true, albums: JSON.parse(hit) }; }',
         '    const sh = ensureSheet(ss, "Albums", ["id","json"]); const rows = sh.getDataRange().getValues().slice(1);',
-        '    const albs = rows.map(r => { try { return JSON.parse(r[1]); } catch (_) { return null; } }).filter(Boolean);',
+        '    const albs = rows.map(r => { try { const rawStr = r.slice(1).filter(Boolean).join(""); return rawStr ? JSON.parse(rawStr) : null; } catch (_) { return null; } }).filter(Boolean);',
         '    putChunkedCache("albums:all", JSON.stringify(albs)); return { ok: true, albums: albs };',
         '  }',
         '  if (act === "getUsers") {',
         '    const sh = ensureSheet(ss, "Users", ["id","username","displayName","role","passwordHash","createdAt"]);',
         '    const rows = sh.getDataRange().getValues().slice(1);',
-        '    return { ok: true, users: rows.map(r => ({ id: r[0], username: r[1], displayName: r[2], role: r[3], passwordHash: r[4], createdAt: r[5] })) };',
+        '    return { ok: true, users: rows.filter(r => r[1]).map(r => ({ id: String(r[0]), username: String(r[1]), displayName: String(r[2]), role: String(r[3] || "photographer"), passwordHash: String(r[4]), createdAt: String(r[5] || "") })) };',
+        '  }',
+        '  if (act === "getSelections") {',
+        '    const sh = ensureSheet(ss, "Selections", ["id","albumTitle","clientName","count","filenames","note","timestamp"]);',
+        '    const rows = sh.getDataRange().getValues().slice(1).reverse();',
+        '    return { ok: true, selections: rows.filter(r => r[0]).map(r => ({ id: String(r[0]), albumTitle: String(r[1]), clientName: String(r[2]), filenames: String(r[4] || "").split(", ").filter(Boolean), note: String(r[5] || "") })) };',
         '  }',
         '  if (act === "createAlbum" || act === "updateAlbum" || act === "deleteAlbum" || act === "saveUser" || act === "deleteUser" || act === "submitSelection" || act === "submitReview") {',
         '    const lock = LockService.getScriptLock(); lock.waitLock(10000);',
         '    try {',
         '      if (act === "createAlbum" || act === "updateAlbum") {',
         '        const sh = ensureSheet(ss, "Albums", ["id","json"]); const rows = sh.getDataRange().getValues();',
-        '        CacheService.getScriptCache().remove("albums:all:meta");',
-        '        for (let i = 1; i < rows.length; i++) { if (rows[i][0] === p.id) { sh.getRange(i + 1, 1, 1, 2).setValues([[p.id, JSON.stringify(p)]]); return { ok: true }; } }',
-        '        sh.appendRow([p.id, JSON.stringify(p)]); return { ok: true };',
+        '        CacheService.getScriptCache().removeAll(["albums:all:meta","albums:all:0"]);',
+        '        const str = JSON.stringify(p); const cols = [p.id];',
+        '        for (let k = 0; k < str.length; k += 45000) cols.push(str.slice(k, k + 45000));',
+        '        for (let i = 1; i < rows.length; i++) { if (rows[i][0] === p.id) { sh.deleteRow(i + 1); break; } }',
+        '        sh.getRange(sh.getLastRow() + 1, 1, 1, cols.length).setValues([cols]); return { ok: true };',
         '      }',
         '      if (act === "deleteAlbum") {',
         '        const sh = ensureSheet(ss, "Albums", ["id","json"]); const rows = sh.getDataRange().getValues();',
@@ -1329,7 +1419,9 @@
       ].join('\n');
 
       const STORAGE_KEY = 'toygallery2000s_albums_v2';
-      const GAS_URL_STORAGE = 'toygallery2000s_gas_url_v3';
+      const ALBUMS_BACKUP_STORAGE = 'toygallery2000s_albums_backup_safe_v1';
+      const DELETED_IDS_STORAGE = 'toygallery2000s_deleted_ids_v1';
+      const GAS_URL_STORAGE = 'toygallery2000s_gas_url_v4';
       const ADMIN_PASS_STORAGE = 'toygallery2000s_admin_pass_persist_v3';
       const AUTH_USER_STORAGE = 'toygallery2000s_auth_user_v3';
       const USERS_LIST_STORAGE = 'toygallery2000s_users_v1';
@@ -1586,58 +1678,194 @@
       function normalizePhoto(raw, idx) {
         if (!raw) return null;
         if (typeof raw === 'string') return { id:'ph-'+raw, driveId:raw, name:'IMG_'+String(idx+1).padStart(3,'0')+'.jpg', mimeType:'image/jpeg', thumbUrl:'', timestamp:Date.now()-idx*1000 };
-        const driveId = String(raw.driveId || raw.fileId || raw.id || '').trim();
+        const driveId = String(raw.driveId || raw.fileId || raw.imageId || raw.id || '').trim();
         if (!driveId) return null;
-        const rawThumb = String(raw.thumbnailUrl || raw.thumbUrl || raw.url || '');
+        const rawThumb = String(raw.thumbnailUrl || raw.thumbUrl || raw.thumbnailLink || raw.url || '');
         const ts = raw.createdTime || raw.timestamp ? new Date(raw.createdTime || raw.timestamp).getTime() : 0;
-        return { id:'ph-'+driveId, driveId, name:String(raw.name || ('IMG_'+String(idx+1).padStart(3,'0')+'.jpg')), mimeType:String(raw.mimeType || 'image/jpeg'), thumbUrl:raw.isDemoDataUrl ? rawThumb : optimizeThumbUrl(rawThumb), isDemoDataUrl:Boolean(raw.isDemoDataUrl), timestamp:isNaN(ts)?0:ts };
+        return {
+          id:'ph-'+driveId,
+          driveId,
+          name:String(raw.name || raw.fileName || ('IMG_'+String(idx+1).padStart(3,'0')+'.jpg')),
+          mimeType:String(raw.mimeType || 'image/jpeg'),
+          thumbUrl:raw.isDemoDataUrl ? rawThumb : optimizeThumbUrl(rawThumb),
+          isDemoDataUrl:Boolean(raw.isDemoDataUrl),
+          timestamp:isNaN(ts)?0:ts
+        };
       }
 
-      function normalizeAlbum(raw) {
+      function decodeTgMeta(descStr) {
+        const m = String(descStr || '').match(/\[\[tgmeta:([A-Za-z0-9+/=_-]+)\]\]/);
+        if (!m) return {};
+        try {
+          const b64 = m[1].replace(/-/g, '+').replace(/_/g, '/');
+          const bin = atob(b64);
+          const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+          return JSON.parse(new TextDecoder().decode(bytes)) || {};
+        } catch (_) {
+          try { return JSON.parse(atob(m[1])) || {}; } catch (_2) { return {}; }
+        }
+      }
+
+      function normalizeAlbum(rawInput) {
+        let raw = rawInput;
+        if (typeof raw === 'string') {
+          try { raw = JSON.parse(raw); } catch (_) { return null; }
+        }
+        if (Array.isArray(raw)) {
+          const joined = raw.slice(1).filter(Boolean).join('');
+          if (joined.trim().startsWith('{')) {
+            try { raw = JSON.parse(joined); } catch (_) { return null; }
+          } else if (raw[0] && raw[1] && String(raw[0]).toLowerCase() !== 'id') {
+            raw = { id: String(raw[0]), title: String(raw[1]), folderId: String(raw[2] || ''), description: String(raw[3] || ''), coverDriveId: String(raw[4] || '') };
+          } else {
+            return null;
+          }
+        }
         if (!raw || typeof raw !== 'object') return null;
-        const rawList = Array.isArray(raw.photos) ? raw.photos : (Array.isArray(raw.files) ? raw.files : []);
+        if (raw.album && typeof raw.album === 'object') raw = Object.assign({}, raw, raw.album);
+
+        const meta = decodeTgMeta(raw.description);
+        let rawPhotos = raw.photos || raw.files || raw.images || raw.photoList || [];
+        if (typeof rawPhotos === 'string') {
+          try { rawPhotos = JSON.parse(rawPhotos); } catch (_) { rawPhotos = []; }
+        }
+        const rawList = Array.isArray(rawPhotos) ? rawPhotos : [];
+
+        const rawFolder = String(raw.folderId || meta.folderId || raw.driveFolderId || raw.folder_id || raw.folderUrl || raw.driveFolderUrl || raw.driveUrl || '').trim();
+        const folderId = extractDriveId(rawFolder) || (/^[a-zA-Z0-9_-]{15,}$/.test(rawFolder) ? rawFolder : '');
+
+        const rawCover = String(raw.coverDriveId || meta.coverDriveId || raw.coverId || raw.coverFileId || raw.coverUrl || raw.cover || '').trim();
+        const coverDriveId = extractDriveId(rawCover) || rawCover;
+
+        const covStyle = raw.coverStyle || meta.coverStyle;
+        const gLayout = raw.gridLayout || meta.gridLayout;
+        const thm = raw.theme || meta.theme;
+
+        const titleStr = String(raw.title || raw.name || raw.albumTitle || raw.albumName || '').trim();
+        if (!titleStr && !folderId && !rawList.length) return null;
+
         return {
-          id: String(raw.id || raw.albumId || ('alb-' + Date.now().toString(36))),
-          title: String(raw.title || raw.name || 'Album'),
+          id: String(raw.id || raw.albumId || ('alb-' + (folderId ? folderId.slice(0, 10) : Date.now().toString(36)))),
+          title: titleStr || 'Album',
           description: String(raw.description || '').replace(/\s*\[\[tgmeta:[A-Za-z0-9+/=_-]+\]\]\s*$/g, '').trim(),
-          dateMeta: String(raw.dateMeta || '').trim(),
-          coverStyle: VALID_COVER_STYLES.includes(raw.coverStyle) ? raw.coverStyle : 'default',
-          gridLayout: VALID_LAYOUT_KEYS.includes(raw.gridLayout) ? raw.gridLayout : 'default',
-          theme: VALID_THEME_KEYS.includes(raw.theme) ? raw.theme : 'default',
-          coverDriveId: String(raw.coverDriveId || '').trim(),
-          pinHash: String(raw.pinHash || '').trim(),
-          expiresAt: String(raw.expiresAt || '').trim(),
-          selectionLimit: Math.max(0, Number(raw.selectionLimit) || 0),
-          folderId: String(raw.folderId || ''),
-          createdBy: String(raw.createdBy || 'admin'),
+          dateMeta: String(raw.dateMeta || meta.dateMeta || '').trim(),
+          coverStyle: VALID_COVER_STYLES.includes(covStyle) ? covStyle : 'default',
+          gridLayout: VALID_LAYOUT_KEYS.includes(gLayout) ? gLayout : 'default',
+          theme: VALID_THEME_KEYS.includes(thm) ? thm : 'default',
+          coverDriveId,
+          pinHash: String(raw.pinHash || meta.pinHash || '').trim(),
+          expiresAt: String(raw.expiresAt || meta.expiresAt || '').trim(),
+          selectionLimit: Math.max(0, Number(raw.selectionLimit != null ? raw.selectionLimit : meta.selectionLimit) || 0),
+          folderId,
+          createdBy: String(raw.createdBy || meta.createdBy || 'admin'),
           isSampleDemo: Boolean(raw.isSampleDemo),
           photos: rawList.map((p, i) => normalizePhoto(p, i)).filter(Boolean)
         };
       }
 
-      async function callGasAction(action, params, retries = 2, priority = false, timeoutMs = 22000, shouldSkipFn = null) {
+      function hasNativeGasBridge() {
+        try { return Boolean(window.google && window.google.script && window.google.script.run); } catch (_) { return false; }
+      }
+
+      function isValidHttpGasUrl(u) {
+        const s = String(u || '').trim();
+        return /^https:\/\//i.test(s) && !s.includes('zPythonSafez') && !s.startsWith('about:');
+      }
+
+      function isGasEndpointReady() {
+        return hasNativeGasBridge() || isValidHttpGasUrl(state.gasUrl);
+      }
+
+      let nativeClientApiUnsupported = false;
+      function callViaNativeGasRun(payload, timeoutMs) {
+        return new Promise((resolve, reject) => {
+          let settled = false;
+          const timer = setTimeout(() => {
+            if (!settled) { settled = true; reject(new Error('GAS run timeout')); }
+          }, timeoutMs || 24000);
+          try {
+            window.google.script.run
+              .withSuccessHandler((res) => {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timer);
+                resolve(typeof res === 'string' ? JSON.parse(res) : (res || { ok: true }));
+              })
+              .withFailureHandler((err) => {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timer);
+                if (err && /clientApi/i.test(String(err.message || err))) nativeClientApiUnsupported = true;
+                reject(err);
+              })
+              .clientApi(payload);
+          } catch (e) {
+            clearTimeout(timer);
+            nativeClientApiUnsupported = true;
+            reject(e);
+          }
+        });
+      }
+
+      async function callGasAction(action, params, retries = 2, priority = false, timeoutMs = 24000, shouldSkipFn = null) {
+        if (!isGasEndpointReady()) throw new Error('GAS URL not configured');
         const payload = Object.assign({ action }, params || {});
         if (state.adminPassword) { payload.adminPassword = state.adminPassword; payload.password = state.adminPassword; }
         const isRead = /^(get|list)/.test(action);
-        const key = (isRead && !shouldSkipFn) ? (action + '::' + JSON.stringify(params || {})) : '';
+        const bypassDedup = Boolean(params && params.nocache);
+        const key = (isRead && !shouldSkipFn && !bypassDedup) ? (action + '::' + JSON.stringify(params || {})) : '';
         if (key && inflightReads.has(key)) return inflightReads.get(key);
 
         const job = runWithNetworkSlot(async () => {
+          if (hasNativeGasBridge() && !nativeClientApiUnsupported) {
+            try {
+              return await callViaNativeGasRun(payload, timeoutMs);
+            } catch (bridgeErr) {
+              if (!isValidHttpGasUrl(state.gasUrl)) throw bridgeErr;
+            }
+          }
+          if (!isValidHttpGasUrl(state.gasUrl)) throw new Error('GAS URL not configured');
           let errLast = null;
           for (let a = 0; a <= retries; a++) {
             const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
             const t = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
             try {
-              const res = await fetch(state.gasUrl, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(payload), redirect:'follow', signal:ctrl?ctrl.signal:undefined });
+              const fetchUrl = bypassDedup
+                ? (state.gasUrl + (state.gasUrl.includes('?') ? '&' : '?') + '_ts=' + Date.now())
+                : state.gasUrl;
+              const res = await fetch(fetchUrl, {
+                method: 'POST',
+                cache: 'no-store',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify(payload),
+                redirect: 'follow',
+                signal: ctrl ? ctrl.signal : undefined
+              });
               if (t) clearTimeout(t);
               const txt = await res.text();
               if (!res.ok || /^\s*<!doctype html/i.test(txt)) throw new Error('GAS busy');
-              return JSON.parse(txt);
+              const parsed = JSON.parse(txt);
+              if (parsed && (parsed.ok === false || parsed.success === false || parsed.status === 'error')) {
+                throw new Error(String(parsed.error || parsed.message || 'GAS error'));
+              }
+              return parsed;
             } catch (e) {
               if (t) clearTimeout(t);
               errLast = e;
-              if (a < retries) await new Promise(r => setTimeout(r, Math.round(320 * Math.pow(1.75, a) + Math.random() * 320)));
+              if (a < retries) await new Promise(r => setTimeout(r, Math.round(350 * Math.pow(1.75, a) + Math.random() * 320)));
             }
+          }
+          if (isRead) {
+            try {
+              const qp = new URLSearchParams({ action, _ts: String(Date.now()) });
+              if (params && params.folderId) qp.set('folderId', String(params.folderId));
+              const gRes = await fetch(state.gasUrl + (state.gasUrl.includes('?') ? '&' : '?') + qp.toString(), { method: 'GET', cache: 'no-store', redirect: 'follow' });
+              const gTxt = await gRes.text();
+              if (gRes.ok && !/^\s*<!doctype html/i.test(gTxt)) {
+                const gParsed = JSON.parse(gTxt);
+                if (!gParsed || gParsed.ok !== false) return gParsed;
+              }
+            } catch (_) {}
           }
           throw errLast;
         }, priority, shouldSkipFn);
@@ -1646,18 +1874,59 @@
         return job;
       }
 
+      // Prevents Google Sheets 50,000-char single-cell overflow on older deployed Code.gs scripts
+      function slimAlbumForCloud(alb) {
+        const clone = Object.assign({}, alb);
+        delete clone.needsCloudSync;
+        if (Array.isArray(clone.photos)) {
+          clone.photos = clone.photos.map(p => ({
+            driveId: p.driveId,
+            name: p.name,
+            mimeType: p.mimeType || 'image/jpeg',
+            timestamp: p.timestamp || 0
+          }));
+        }
+        if (JSON.stringify(clone).length > 44000 && clone.folderId) {
+          clone.photos = [];
+          clone.hydrateFromFolder = true;
+        }
+        return clone;
+      }
+
+      async function hydrateFolderOnlyAlbums(albumsArr) {
+        if (!Array.isArray(albumsArr)) return;
+        for (const alb of albumsArr) {
+          if (alb && alb.folderId && (!Array.isArray(alb.photos) || alb.photos.length === 0)) {
+            try {
+              const fetched = await fetchFolderPhotos(alb.folderId);
+              if (fetched.length) alb.photos = fetched;
+            } catch (_) {}
+          }
+        }
+      }
+
       async function fetchFolderPhotos(folderId) {
-        for (const act of ['listFolderImages','getFolderPhotos','getPhotos']) {
-          try {
-            const json = await callGasAction(act, { folderId, id:folderId }, 1, true);
-            const arr = json && (json.files || json.photos || json.data);
-            if (Array.isArray(arr)) return arr.map((it, i) => normalizePhoto(it, i)).filter(Boolean);
-          } catch (_) {}
+        const actions = ['listFolderImages', 'getFolderPhotos', 'getFolderFiles', 'getPhotos', 'listFiles'];
+        const urlsToTry = [state.gasUrl].concat(KNOWN_GAS_URLS.filter(u => u !== state.gasUrl)).filter(isValidHttpGasUrl);
+        for (const targetUrl of urlsToTry) {
+          const prevUrl = state.gasUrl;
+          state.gasUrl = targetUrl;
+          for (const act of actions) {
+            try {
+              const json = await callGasAction(act, { folderId, id: folderId }, 1, true, 22000);
+              const arr = json && (json.data || json.files || json.photos || json.images || (Array.isArray(json) ? json : null));
+              if (Array.isArray(arr) && arr.length > 0) {
+                if (targetUrl !== prevUrl) saveAllLocal();
+                return arr.map((it, i) => normalizePhoto(it, i)).filter(Boolean);
+              }
+            } catch (_) {}
+          }
+          state.gasUrl = prevUrl;
         }
         return [];
       }
 
-      // Parallel Multi-Photo 2048px Batch Fetcher (6 photos per batch, multiple batches in parallel!)
+      // Parallel Multi-Photo 2048px Batch Fetcher (6 photos per batch, auto-disables if backend uses single getThumbnail)
       let batchSupported = true;
       let pendingBatchMap = new Map();
       let batchFlushTimer = null;
@@ -1668,14 +1937,13 @@
         const entries = Array.from(pendingBatchMap.entries());
         pendingBatchMap = new Map();
 
-        // Priority photos sort to the first parallel batch chunk
         entries.sort((a, b) => (b[1].priority ? 1 : 0) - (a[1].priority ? 1 : 0));
 
         for (let i = 0; i < entries.length; i += BATCH_CHUNK_SIZE) {
           const chunk = entries.slice(i, i + BATCH_CHUNK_SIZE);
           const ids = chunk.map(e => e[0]);
           const isHighPrioChunk = chunk.some(([, rec]) => rec.priority);
-          callGasAction('getThumbnailsBatch', { fileIds: ids, size: 'w2048', width: TARGET_THUMB_PX, maxWidth: TARGET_THUMB_PX }, 1, isHighPrioChunk, 22000)
+          callGasAction('getThumbnailsBatch', { fileIds: ids, size: 'w2048', width: TARGET_THUMB_PX, maxWidth: TARGET_THUMB_PX }, 0, isHighPrioChunk, 16000)
             .then((json) => {
               const items = json && json.items;
               if (!items || typeof items !== 'object' || Object.keys(items).length === 0) {
@@ -1690,6 +1958,7 @@
               });
             })
             .catch(() => {
+              batchSupported = false;
               chunk.forEach(([, rec]) => rec.resolvers.forEach(r => r(null)));
             });
         }
@@ -1713,7 +1982,7 @@
         });
       }
 
-      // Fast 2048px Thumbnail Resolver: Memory (0ms) -> IndexedDB (<10ms) -> Parallel Multi-Photo 2048px Batch / Parallel Worker Pool
+      // Fast 2048px Thumbnail Resolver: Memory (0ms) -> IndexedDB (<10ms) -> Parallel Batch / Single getThumbnail / getFileBase64
       async function resolveFastThumbUrl(photo, highPriority, shouldSkipFn) {
         if (photo.isDemoDataUrl) return photo.thumbUrl || '';
         if (thumbCache.has(photo.driveId)) return thumbCache.get(photo.driveId);
@@ -1735,7 +2004,7 @@
           }
 
           if (!blob) {
-            for (const act of ['getThumbnail', 'getFileBase64']) {
+            for (const act of ['getThumbnail', 'getFileBase64', 'getBase64']) {
               try {
                 const json = await callGasAction(
                   act,
@@ -1747,10 +2016,18 @@
                 );
                 if (!json) break;
                 const src = (json.data && typeof json.data === 'object') ? json.data : json;
-                const b64 = src && (src.base64 || src.thumbnailBase64 || src.dataUrl || '');
+                const b64 = src && (src.base64 || src.thumbnailBase64 || src.dataUrl || (typeof json.data === 'string' ? json.data : ''));
                 if (b64 && b64.length > 24) {
                   blob = base64ToBlobFast(b64, src.mimeType || photo.mimeType || 'image/jpeg');
                   break;
+                }
+                const directLink = src && (src.thumbnailLink || src.thumbnailUrl || src.url || '');
+                if (/^https?:\/\//i.test(directLink)) {
+                  const opt = optimizeThumbUrl(directLink);
+                  if (opt) {
+                    photo.thumbUrl = opt;
+                    return opt;
+                  }
                 }
               } catch (_) {}
             }
@@ -1787,17 +2064,11 @@
         if (photo.isDemoDataUrl && photo.thumbUrl) return [photo.thumbUrl];
         const fid = String(photo.driveId || '').trim();
         if (!fid || /^demo-/i.test(fid)) return [];
-        const px = Number(sizePx) || TARGET_THUMB_PX;
         const urls = [];
         if (/^https?:\/\//i.test(photo.thumbUrl || '') && !photo.thumbUrl.includes('zPythonSafez')) {
           const opt = optimizeThumbUrl(photo.thumbUrl);
           if (opt) urls.push(opt);
         }
-        const encId = encodeURIComponent(fid);
-        const lh3Url = `about:invalid#zPythonSafez`;
-        const driveThumbUrl = `about:invalid#zPythonSafez`;
-        if (!urls.includes(lh3Url)) urls.push(lh3Url);
-        if (!urls.includes(driveThumbUrl)) urls.push(driveThumbUrl);
         return urls;
       }
 
@@ -1814,26 +2085,27 @@
         if (!albumKey || cdnFastPathState.verifiedPublicAlbums.has(albumKey)) return;
         const fails = (cdnFastPathState.failCountsByAlbum.get(albumKey) || 0) + 1;
         cdnFastPathState.failCountsByAlbum.set(albumKey, fails);
-        // Smart Circuit Breaker: if 4 photos fail direct CDN with 0 successes, folder is Private -> route remaining straight to Code.gs
         if (fails >= 4) cdnFastPathState.privateFallbackAlbums.add(albumKey);
       }
 
       async function tryFetchDirectCdnCorsBlob(photo) {
         if (!photo || photo.isDemoDataUrl || !photo.driveId || /^demo-/i.test(photo.driveId)) return null;
+        const cands = buildDirectCdnCandidates(photo, TARGET_THUMB_PX);
+        if (!cands.length) return null;
         const albumKey = getActiveAlbumCdnKey();
         if (cdnFastPathState.privateFallbackAlbums.has(albumKey)) return null;
-        const lh3Url = `about:invalid#zPythonSafez`;
+        const targetUrl = cands[0];
         const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
         const timer = ctrl ? setTimeout(() => ctrl.abort(), 6500) : null;
         try {
-          const res = await fetch(lh3Url, { mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer', signal: ctrl ? ctrl.signal : undefined });
+          const res = await fetch(targetUrl, { mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer', signal: ctrl ? ctrl.signal : undefined });
           if (timer) clearTimeout(timer);
           if (!res.ok) return null;
           const ct = res.headers.get('content-type') || '';
           if (!/^image\//i.test(ct)) return null;
           const rawBlob = await res.blob();
           if (!rawBlob || rawBlob.size < 512) return null;
-          recordCdnSuccess(albumKey, photo.driveId, lh3Url);
+          recordCdnSuccess(albumKey, photo.driveId, targetUrl);
           const norm = await normalizeBlobTo2048px(rawBlob, false);
           putIdbThumbBlob(photo.driveId, norm);
           if (!thumbCache.has(photo.driveId)) thumbCache.set(photo.driveId, URL.createObjectURL(norm));
@@ -1877,12 +2149,12 @@
       // Full-Resolution Blob Resolver (used strictly for .ZIP / Original Download buttons)
       async function requestPhotoBlob(photo, highPriority) {
         if (photo.isDemoDataUrl && photo.thumbUrl) return await (await fetch(photo.thumbUrl)).blob();
-        for (const act of ['getFileBase64', 'getThumbnail']) {
+        for (const act of ['getFileBase64', 'getBase64', 'downloadFile', 'getThumbnail']) {
           try {
-            const json = await callGasAction(act, { fileId:photo.driveId, id:photo.driveId, size:'full' }, 1, Boolean(highPriority));
+            const json = await callGasAction(act, { fileId: photo.driveId, id: photo.driveId, size: 'full' }, 1, Boolean(highPriority));
             const src = (json && json.data && typeof json.data === 'object') ? json.data : json;
-            const b64 = src && (src.base64 || src.thumbnailBase64 || src.dataUrl || '');
-            if (b64 && b64.length > 24) return base64ToBlobFast(b64, src.mimeType || photo.mimeType || 'image/jpeg');
+            const b64 = src && (src.base64 || src.thumbnailBase64 || src.dataUrl || (typeof (json && json.data) === 'string' ? json.data : ''));
+            if (b64 && b64.length > 24) return base64ToBlobFast(b64, (src && src.mimeType) || photo.mimeType || 'image/jpeg');
           } catch (_) {}
         }
         const cdnBlob = await tryFetchDirectCdnCorsBlob(photo);
@@ -2061,9 +2333,62 @@
         return { id:'sample-demo-album', title:'MAY & TON', dateMeta:'PRE-WEDDING GALLERY • 2026', description:'ตัวอย่างเทมเพลตแกลเลอรี (ข้อมูลภาพจำลอง Sample Demo)', coverStyle:'default', gridLayout:'default', theme:'default', coverDriveId:photos[0].driveId, selectionLimit:0, isSampleDemo:true, photos };
       }
 
+      function getDeletedTombstones() {
+        try {
+          const arr = JSON.parse(localStorage.getItem(DELETED_IDS_STORAGE) || '[]');
+          return new Set(Array.isArray(arr) ? arr.map(String) : []);
+        } catch (_) { return new Set(); }
+      }
+
+      function markItemDeletedTombstone(keyStr) {
+        if (!keyStr) return;
+        try {
+          const set = getDeletedTombstones();
+          set.add(String(keyStr));
+          localStorage.setItem(DELETED_IDS_STORAGE, JSON.stringify(Array.from(set).slice(-300)));
+        } catch (_) {}
+      }
+
+      function unmarkDeletedTombstone(keyStr) {
+        if (!keyStr) return;
+        try {
+          const set = getDeletedTombstones();
+          if (set.delete(String(keyStr))) {
+            localStorage.setItem(DELETED_IDS_STORAGE, JSON.stringify(Array.from(set)));
+          }
+        } catch (_) {}
+      }
+
+      function recoverAnyLocalAlbums() {
+        const tombstones = getDeletedTombstones();
+        const candidateKeys = [
+          STORAGE_KEY,
+          ALBUMS_BACKUP_STORAGE,
+          'toygallery2000s_albums_v1',
+          'toygallery2000s_albums',
+          'tg2000s_albums',
+          'toygallery_albums'
+        ];
+        const byId = new Map();
+        candidateKeys.forEach((k) => {
+          try {
+            const raw = JSON.parse(localStorage.getItem(k) || 'null');
+            if (!Array.isArray(raw)) return;
+            raw.map(normalizeAlbum).filter(Boolean).forEach((alb) => {
+              if (alb.isSampleDemo || tombstones.has(String(alb.id))) return;
+              if (!byId.has(alb.id)) byId.set(alb.id, alb);
+            });
+          } catch (_) {}
+        });
+        return Array.from(byId.values());
+      }
+
       function saveAllLocal() {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state.albums));
+          if (Array.isArray(state.albums) && state.albums.length > 0) {
+            localStorage.setItem(ALBUMS_BACKUP_STORAGE, JSON.stringify(state.albums));
+          }
           localStorage.setItem(GAS_URL_STORAGE, state.gasUrl);
           localStorage.setItem(USERS_LIST_STORAGE, JSON.stringify(state.users));
           localStorage.setItem(CARD_STYLE_STORAGE, JSON.stringify(state.cardDesign));
@@ -2092,9 +2417,14 @@
         } catch (_) {}
       }
 
+      function isClientSingleAlbumRequest() {
+        return Boolean(state.clientLockedAlbum || state.clientRequestedAlbumId || (state.clientUrlRequest && state.clientUrlRequest.hasAlbumTarget));
+      }
+
       function getCurrentAlbum() {
-        if (state.sampleDemoAlbum) return state.sampleDemoAlbum;
         if (state.clientLockedAlbum) return state.clientLockedAlbum;
+        if (state.clientRequestedAlbumId || (state.clientUrlRequest && state.clientUrlRequest.hasAlbumTarget)) return null;
+        if (state.sampleDemoAlbum) return state.sampleDemoAlbum;
         if (!state.albums.length) return null;
         return state.albums.find(a => a.id === state.activeAlbumId) || state.albums[0];
       }
@@ -2120,7 +2450,7 @@
       }
 
       function syncModalLock() {
-        const open = !$('lightboxModal').hidden || !$('proofingModal').hidden || !$('qrShareModal').hidden || !$('igStoryModal').hidden || !$('codeGsModal').hidden || !$('faceFinderModal').hidden || !$('projectorModal').hidden;
+        const open = !$('lightboxModal').hidden || !$('proofingModal').hidden || !$('qrShareModal').hidden || !$('igStoryModal').hidden || !$('mobileSaveModal').hidden || !$('codeGsModal').hidden || !$('faceFinderModal').hidden || !$('projectorModal').hidden;
         document.body.classList.toggle('modal-open', open);
       }
 
@@ -2198,6 +2528,8 @@
           $('proofingQuotaBadge').textContent = cnt >= lim ? `ครบโควต้า ${cnt}/${lim} รูป` : `โควต้าคัดรูป ${cnt}/${lim} รูป`;
           $('proofingQuotaBadge').classList.toggle('is-limit-reached', cnt >= lim);
         }
+        if ($('saveSelectedToPhotosBtn')) $('saveSelectedToPhotosBtn').disabled = cnt === 0;
+        if ($('saveSelectedToPhotosLabel')) $('saveSelectedToPhotosLabel').textContent = cnt > 0 ? `บันทึกรูปเข้ามือถือ (${cnt})` : 'บันทึกรูปเข้ามือถือ';
         $('downloadSelectedBtn').disabled = cnt === 0;
         $('downloadSelectedSocialBtn').disabled = cnt === 0;
         $('openProofingModalBtn').disabled = cnt === 0;
@@ -2318,11 +2650,26 @@
         const album = getCurrentAlbum();
         applyDesignToDOM();
         $('galleryExpiredState').hidden = true;
+        if ($('galleryNotFoundState')) $('galleryNotFoundState').hidden = true;
         $('clientPinGate').hidden = true;
 
-        if (state.isInitialLoading) { $('galleryLoadingState').hidden = false; $('galleryEmptyState').hidden = true; $('galleryContentWrap').hidden = true; return; }
+        if (state.isInitialLoading) {
+          $('galleryLoadingState').hidden = false;
+          $('galleryEmptyState').hidden = true;
+          $('galleryContentWrap').hidden = true;
+          return;
+        }
         $('galleryLoadingState').hidden = true;
-        if (!album) { $('galleryEmptyState').hidden = false; $('galleryContentWrap').hidden = true; return; }
+        if (!album) {
+          $('galleryContentWrap').hidden = true;
+          if (isClientSingleAlbumRequest() && $('galleryNotFoundState')) {
+            $('galleryEmptyState').hidden = true;
+            $('galleryNotFoundState').hidden = false;
+          } else {
+            $('galleryEmptyState').hidden = false;
+          }
+          return;
+        }
         $('galleryEmptyState').hidden = true;
 
         if (album.expiresAt && Date.now() > new Date(album.expiresAt + 'T23:59:59').getTime()) {
@@ -2471,9 +2818,10 @@
             delBtn.textContent = 'ลบผู้ใช้';
             delBtn.disabled = Boolean(state.currentUser && state.currentUser.id === u.id);
             delBtn.addEventListener('click', () => {
+              markItemDeletedTombstone('usr:' + String(u.username || '').toLowerCase());
               state.users = state.users.filter(x => x.id !== u.id);
               saveAllLocal();
-              callGasAction('deleteUser', { userId:u.id }, 0, false).catch(()=>{});
+              callGasAction('deleteUser', { userId:u.id }, 1, false).catch(()=>{});
               renderUserManagementList();
             });
             acts.appendChild(editBtn);
@@ -2487,9 +2835,523 @@
         });
       }
 
+      function normalizeSlugKey(str) {
+        try {
+          return String(str || '')
+            .normalize('NFC')
+            .trim()
+            .toLowerCase()
+            .replace(/\s+/g, '-')
+            .replace(/-+/g, '-');
+        } catch (_) {
+          return String(str || '').trim().toLowerCase().replace(/\s+/g, '-');
+        }
+      }
+
+      function stripSlugPunctuation(str) {
+        return normalizeSlugKey(str).replace(/[&#?%+=/\\.,:;'"()[\]{}!@*^~`|<>]+/g, '').replace(/-+/g, '-').replace(/^-|-$/g, '');
+      }
+
       function buildShareUrl(album) {
+        const isGasIframe = hasNativeGasBridge() || /\.googleusercontent\.com$/i.test(window.location.hostname || '');
+        const rawBase = window.location.href.split('?')[0].split('#')[0];
+        const base = ((isGasIframe || window.location.protocol === 'blob:' || window.location.protocol === 'about:') && isValidHttpGasUrl(state.gasUrl))
+          ? state.gasUrl
+          : rawBase;
+        const cleanTitleSlug = String(album.title || '')
+          .trim()
+          .replace(/[&#?%+=/\\]+/g, ' ')
+          .trim()
+          .replace(/\s+/g, '-') || album.id;
+
+        const qp = new URLSearchParams();
+        qp.set('id', String(album.id));
+        qp.set('album', cleanTitleSlug);
+        if (album.folderId) qp.set('fid', String(album.folderId));
+        if (album.coverDriveId && !/^https?:/i.test(album.coverDriveId) && album.coverDriveId.length < 80) {
+          qp.set('cid', String(album.coverDriveId));
+        }
+        if (!isGasIframe && isValidHttpGasUrl(state.gasUrl) && !base.includes('script.google')) {
+          qp.set('gas', state.gasUrl);
+        }
+        return `${base}?${qp.toString()}#${encodeURIComponent(album.id)}`;
+      }
+
+      function findMatchingClientAlbum(albumsList, req) {
+        if (!Array.isArray(albumsList) || !albumsList.length || !req || !req.hasAlbumTarget) return null;
+        // 1. Exact ID match (?id=... or #alb-... or ?album=alb-...)
+        if (req.id) {
+          const byId = albumsList.find(a => String(a.id) === String(req.id));
+          if (byId) return byId;
+        }
+        if (req.hashId) {
+          const byHash = albumsList.find(a => String(a.id) === String(req.hashId) || normalizeSlugKey(a.title) === normalizeSlugKey(req.hashId));
+          if (byHash) return byHash;
+        }
+        if (req.album) {
+          const byAlbumAsId = albumsList.find(a => String(a.id) === String(req.album));
+          if (byAlbumAsId) return byAlbumAsId;
+        }
+        // 2. Exact Google Drive Folder ID match (?fid=...) — only if unique or paired with title
+        if (req.fid) {
+          const byFidList = albumsList.filter(a => a.folderId && String(a.folderId) === String(req.fid));
+          if (byFidList.length === 1) return byFidList[0];
+          if (byFidList.length > 1 && req.album) {
+            const subMatch = byFidList.find(a => stripSlugPunctuation(a.title) === stripSlugPunctuation(req.album));
+            if (subMatch) return subMatch;
+          }
+        }
+        // 3. Exact Unicode-normalized title slug match (?album=...)
+        if (req.album) {
+          const targetNorm = normalizeSlugKey(req.album);
+          const exactSlug = albumsList.find(a => normalizeSlugKey(a.title) === targetNorm);
+          if (exactSlug) return exactSlug;
+
+          // 4. Punctuation-stripped slug match (handles '&' removed or re-encoded in LINE/Messenger)
+          const targetClean = stripSlugPunctuation(req.album);
+          if (targetClean) {
+            const cleanMatch = albumsList.find(a => stripSlugPunctuation(a.title) === targetClean);
+            if (cleanMatch) return cleanMatch;
+          }
+
+          // 5. Raw query '&'-truncation recovery (e.g. old link ?album=MAY-&-TON split at '&')
+          if (req.rawAlbumUntruncated) {
+            const rawNorm = stripSlugPunctuation(req.rawAlbumUntruncated);
+            if (rawNorm) {
+              const recovered = albumsList.find(a => stripSlugPunctuation(a.title) === rawNorm);
+              if (recovered) return recovered;
+            }
+          }
+        }
+        return null;
+      }
+
+      function buildMobileAdminPairUrl() {
+        if (isValidHttpGasUrl(state.gasUrl) && state.gasUrl.includes('script.google') && window.location.protocol === 'blob:') {
+          return `${state.gasUrl}?admin=1`;
+        }
         const base = window.location.href.split('?')[0].split('#')[0];
-        return `${base}?album=${encodeURIComponent(album.title.trim().replace(/\s+/g, '-') || album.id)}`;
+        if (!hasNativeGasBridge() && isValidHttpGasUrl(state.gasUrl) && !base.includes('script.google')) {
+          return `${base}?admin=1&gas=${encodeURIComponent(state.gasUrl)}`;
+        }
+        return `${base}?admin=1`;
+      }
+
+      function syncApiStatusIndicators(customStatusMsg, isErrorState) {
+        const ready = isGasEndpointReady();
+        if ($('loginGasUrlInput') && document.activeElement !== $('loginGasUrlInput')) {
+          $('loginGasUrlInput').value = isValidHttpGasUrl(state.gasUrl) ? state.gasUrl : '';
+        }
+        if ($('loginApiStatusLabel')) {
+          $('loginApiStatusLabel').textContent = ready
+            ? '● เชื่อมต่อฐานข้อมูล Cloud พร้อมซิงค์'
+            : '⚠ ยังไม่ได้ผูก Web App URL ในมือถือเครื่องนี้';
+          $('loginApiStatusLabel').style.color = ready ? '#065f46' : '#b45309';
+        }
+        if ($('loginApiInputWrap') && !ready && !state._userToggledLoginApi) {
+          $('loginApiInputWrap').hidden = false;
+        }
+        if ($('adminApiSection')) {
+          $('adminApiSection').classList.toggle('is-unconfigured', !ready);
+        }
+        if ($('apiStatusPill')) {
+          $('apiStatusPill').classList.toggle('is-warning', !ready || Boolean(isErrorState));
+        }
+        if ($('apiStatusText')) {
+          $('apiStatusText').textContent = ready
+            ? 'เชื่อมต่อ Google Apps Script พร้อมซิงค์ข้ามเครื่องแล้ว'
+            : 'กรุณาวางลิงก์ Web App URL (.../exec) เพื่อเปิดซิงค์ข้ามเครื่อง/มือถือ';
+        }
+        if ($('apiStatusHint')) {
+          $('apiStatusHint').textContent = ready
+            ? 'ซิงค์อัลบั้มและรายชื่อ User ระหว่างคอมพิวเตอร์กับมือถืออัตโนมัติ'
+            : 'เมื่อวางลิงก์ครั้งแรก ระบบจะจำไว้ในเครื่องถาวร';
+        }
+        if (!ready && $('apiAdvancedDrawer') && !state._userToggledAdvApi) {
+          $('apiAdvancedDrawer').hidden = false;
+        }
+        if (customStatusMsg !== undefined && $('headerSyncStatusText')) {
+          $('headerSyncStatusText').textContent = customStatusMsg;
+          $('headerSyncStatusText').style.color = isErrorState ? '#b45309' : '#059669';
+        }
+      }
+
+      function extractAlbumsArrayFromRes(val) {
+        if (!val) return null;
+        if (typeof val === 'string') {
+          try { val = JSON.parse(val); } catch (_) { return null; }
+        }
+        if (Array.isArray(val)) return val;
+        const arrProps = ['albums', 'data', 'items', 'result', 'galleries', 'collections', 'rows', 'records'];
+        for (const prop of arrProps) {
+          const v = val[prop];
+          if (Array.isArray(v)) return v;
+          if (typeof v === 'string' && v.trim().startsWith('[')) {
+            try { const parsed = JSON.parse(v); if (Array.isArray(parsed)) return parsed; } catch (_) {}
+          }
+          if (v && typeof v === 'object' && !Array.isArray(v)) {
+            for (const sub of ['albums', 'items', 'rows', 'list']) {
+              if (Array.isArray(v[sub])) return v[sub];
+            }
+            const vals = Object.values(v);
+            if (vals.length > 0 && vals.every(x => x && typeof x === 'object' && (x.title || x.name || x.folderId || x.photos || x.files))) {
+              return vals;
+            }
+          }
+        }
+        // Single-folder script fallback: if script returns { files: [...] } or { photos: [...] } directly
+        const directFiles = val.files || val.photos || val.images;
+        if (Array.isArray(directFiles) && directFiles.length > 0 && directFiles[0] && (directFiles[0].id || directFiles[0].fileId || directFiles[0].driveId)) {
+          return [{
+            id: String(val.albumId || val.folderId || 'alb-recovered-drive'),
+            title: String(val.albumTitle || val.folderName || val.title || 'อัลบั้มจาก Google Drive'),
+            folderId: String(val.folderId || ''),
+            photos: directFiles
+          }];
+        }
+        return null;
+      }
+
+      function showRecoveryFeedback(msg, level) {
+        const cls = 'inline-feedback ' + (level || 'info');
+        ['galleryScriptRecoveryFeedback', 'adminScriptRecoveryFeedback'].forEach((id) => {
+          const el = $(id);
+          if (!el) return;
+          if (!msg) { el.hidden = true; return; }
+          el.className = cls;
+          el.textContent = msg;
+          el.hidden = false;
+        });
+      }
+
+      async function probeRawEndpoint(url, method, bodyObj, timeoutMs) {
+        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs || 18000) : null;
+        try {
+          const opts = {
+            method,
+            cache: 'no-store',
+            redirect: 'follow',
+            signal: ctrl ? ctrl.signal : undefined
+          };
+          if (method === 'POST' && bodyObj) {
+            opts.headers = { 'Content-Type': 'text/plain;charset=utf-8' };
+            opts.body = JSON.stringify(bodyObj);
+          }
+          const res = await fetch(url, opts);
+          if (timer) clearTimeout(timer);
+          const text = await res.text();
+          if (/accounts\.google\.com|ServiceLogin/i.test(text) || /accounts\.google\.com/i.test(res.url || '')) {
+            return { kind: 'auth_wall', text };
+          }
+          if (/^\s*<!doctype html|<html/i.test(text)) {
+            return { kind: 'html', text };
+          }
+          try {
+            return { kind: 'json', data: JSON.parse(text) };
+          } catch (_) {
+            return { kind: 'text', text };
+          }
+        } catch (err) {
+          if (timer) clearTimeout(timer);
+          return { kind: 'network_error', error: String((err && err.message) || err) };
+        }
+      }
+
+      async function deepRecoverFromGasScript(manualTrigger) {
+        const scriptUrl = isValidHttpGasUrl(state.gasUrl) ? state.gasUrl : EMBEDDED_GAS_URL;
+        if (!isValidHttpGasUrl(scriptUrl)) {
+          showRecoveryFeedback('ยังไม่มีลิงก์ Google Apps Script Web App สำหรับกู้คืน', 'error');
+          return [];
+        }
+        if (manualTrigger) {
+          try { localStorage.removeItem(DELETED_IDS_STORAGE); } catch (_) {}
+          showRecoveryFeedback('🔄 กำลังสแกนและกู้คืนข้อมูลอัลบั้มจากสคริปต์ Google Apps Script...', 'info');
+          ['galleryRecoverScriptBtn', 'adminRecoverScriptBtn', 'emptyRecoverScriptBtn'].forEach(id => {
+            if ($(id)) $(id).disabled = true;
+          });
+        }
+
+        const sep = scriptUrl.includes('?') ? '&' : '?';
+        const ts = Date.now();
+        const passPayload = state.adminPassword ? { adminPassword: state.adminPassword, password: state.adminPassword } : {};
+
+        try {
+          const candidateUrls = [scriptUrl].concat(KNOWN_GAS_URLS.filter(u => u !== scriptUrl)).filter(isValidHttpGasUrl);
+          const probeTasks = [];
+          candidateUrls.forEach((u) => {
+            const uSep = u.includes('?') ? '&' : '?';
+            probeTasks.push(
+              probeRawEndpoint(`${u}${uSep}action=getAlbums&_ts=${ts}`, 'GET', null, 20000),
+              probeRawEndpoint(`${u}${uSep}action=listAlbums&_ts=${ts}`, 'GET', null, 20000),
+              probeRawEndpoint(u, 'POST', Object.assign({ action: 'getAlbums', nocache: ts }, passPayload), 22000),
+              probeRawEndpoint(u, 'POST', Object.assign({ action: 'listAlbums', nocache: ts }, passPayload), 20000),
+              probeRawEndpoint(u, 'POST', Object.assign({ action: 'init', nocache: ts }, passPayload), 20000),
+              probeRawEndpoint(`${u}${uSep}_ts=${ts}`, 'GET', null, 18000)
+            );
+          });
+          const probes = await Promise.all(probeTasks);
+
+          // Also recover Users if any probe returned them
+          probes.forEach((pr) => {
+            if (pr.kind === 'json' && pr.data && Array.isArray(pr.data.users) && pr.data.users.length > 0) {
+              const validU = pr.data.users.filter(u => u && u.username);
+              state.users = mergeByKeyPreferCloud(validU, state.users, u => 'usr:' + String(u.username || '').toLowerCase());
+            }
+          });
+
+          const foundById = new Map();
+          let sawEmptyValidArray = false;
+          let sawAuthWall = false;
+          let lastServerErr = '';
+
+          for (const pr of probes) {
+            if (pr.kind === 'auth_wall') sawAuthWall = true;
+            if (pr.kind === 'json' && pr.data) {
+              if (pr.data.error || (pr.data.ok === false && pr.data.message)) {
+                lastServerErr = String(pr.data.error || pr.data.message);
+              }
+              const arr = extractAlbumsArrayFromRes(pr.data);
+              if (Array.isArray(arr)) {
+                if (arr.length === 0) sawEmptyValidArray = true;
+                arr.map(normalizeAlbum).filter(Boolean).forEach((alb) => {
+                  if (!alb.isSampleDemo && !foundById.has(alb.id)) foundById.set(alb.id, alb);
+                });
+              }
+            }
+          }
+
+          // Wave 2: Fallback probes if Wave 1 didn't find albums yet
+          if (foundById.size === 0 && !sawAuthWall) {
+            const wave2 = await Promise.all([
+              probeRawEndpoint(`${scriptUrl}${sep}action=getData&_ts=${ts}`, 'GET', null, 16000),
+              probeRawEndpoint(`${scriptUrl}${sep}action=getPhotos&_ts=${ts}`, 'GET', null, 16000),
+              probeRawEndpoint(scriptUrl, 'POST', Object.assign({ action: 'getData' }, passPayload), 16000),
+              probeRawEndpoint(scriptUrl, 'POST', Object.assign({ action: 'getConfig' }, passPayload), 16000)
+            ]);
+            for (const pr of wave2) {
+              if (pr.kind === 'json' && pr.data) {
+                const arr = extractAlbumsArrayFromRes(pr.data);
+                if (Array.isArray(arr)) {
+                  if (arr.length === 0) sawEmptyValidArray = true;
+                  arr.map(normalizeAlbum).filter(Boolean).forEach((alb) => {
+                    if (!alb.isSampleDemo && !foundById.has(alb.id)) foundById.set(alb.id, alb);
+                  });
+                }
+              }
+            }
+          }
+
+          const recoveredList = Array.from(foundById.values());
+          if (recoveredList.length > 0) {
+            await hydrateFolderOnlyAlbums(recoveredList);
+            state.albums = mergeByKeyPreferCloud(recoveredList, state.albums, a => String(a.id || ''));
+            state.sampleDemoAlbum = null;
+            if (!state.activeAlbumId || !state.albums.some(a => a.id === state.activeAlbumId)) {
+              state.activeAlbumId = state.albums[0].id;
+            }
+            saveAllLocal();
+            const totalPhotos = state.albums.reduce((sum, a) => sum + (Array.isArray(a.photos) ? a.photos.length : 0), 0);
+            const okMsg = `✓ กู้คืนสำเร็จ! ดึงข้อมูล ${state.albums.length} อัลบั้ม (รวม ${totalPhotos} รูปภาพ) จากสคริปต์เรียบร้อยแล้ว`;
+            showRecoveryFeedback(okMsg, 'success');
+            syncApiStatusIndicators(`● ${okMsg}`, false);
+            renderApp();
+            return recoveredList;
+          }
+
+          // Diagnostic reporting when 0 albums were returned
+          if (sawAuthWall) {
+            const msg = '⚠ สคริปต์ตั้งสิทธิ์เข้าถึงเป็นส่วนตัว (ต้องตั้งค่า Deploy > Who has access เป็น "Anyone / ทุกคน" ใน Google Apps Script จึงจะดึงข้อมูลอัลบั้มได้)';
+            showRecoveryFeedback(msg, 'error');
+            syncApiStatusIndicators(msg, true);
+          } else if (lastServerErr) {
+            const msg = /password|unauth|รหัส/i.test(lastServerErr)
+              ? `⚠ สคริปต์ต้องการรหัสผ่านแอดมิน (${lastServerErr}) — กรุณากรอกรหัส ADMIN_PASSWORD ในหน้า ตั้งค่า & API แล้วกดกู้คืนอีกครั้ง`
+              : `⚠ สคริปต์ตอบกลับข้อผิดพลาด: ${lastServerErr}`;
+            showRecoveryFeedback(msg, 'error');
+            syncApiStatusIndicators(msg, true);
+          } else if (sawEmptyValidArray) {
+            const msg = 'เชื่อมต่อสคริปต์สำเร็จแล้ว แต่ตาราง Albums ใน Google Sheet ของสคริปต์นี้ว่างเปล่า (0 อัลบั้ม) — อาจเป็นชีตใหม่คนละไฟล์กับสคริปต์ตัวเดิม หรือยังไม่ได้เพิ่มอัลบั้มลงในสคริปต์นี้';
+            if (manualTrigger) showRecoveryFeedback(msg, 'info');
+            syncApiStatusIndicators('● ' + msg, true);
+          } else {
+            const msg = 'เชื่อมต่อสคริปต์ได้ แต่ไม่พบรายการอัลบั้ม (สคริปต์ปลายทางอาจยังไม่มีคำสั่ง getAlbums หรือถูกบล็อกเครือข่ายในกรอบพรีวิว — ลองดาวน์โหลดไฟล์ index.html เปิดในเบราว์เซอร์จริงแล้วกดกู้คืนอีกครั้ง)';
+            if (manualTrigger) showRecoveryFeedback(msg, 'error');
+            syncApiStatusIndicators('⚠ ' + msg, true);
+          }
+          return [];
+        } finally {
+          ['galleryRecoverScriptBtn', 'adminRecoverScriptBtn', 'emptyRecoverScriptBtn'].forEach(id => {
+            if ($(id)) $(id).disabled = false;
+          });
+        }
+      }
+
+      // True Two-Way Non-Destructive Merge: NEVER wipes local albums/users when Cloud is empty!
+      function mergeByKeyPreferCloud(cloudArr, localArr, keyFn) {
+        const tombstones = getDeletedTombstones();
+        const out = [];
+        const seen = new Set();
+        (cloudArr || []).forEach((item) => {
+          if (!item) return;
+          const k = keyFn(item);
+          if (!k || seen.has(k) || tombstones.has(k)) return;
+          seen.add(k);
+          out.push(item);
+        });
+        (localArr || []).forEach((loc) => {
+          if (!loc || loc.isSampleDemo) return;
+          const k = keyFn(loc);
+          if (!k || seen.has(k) || tombstones.has(k)) return;
+          seen.add(k);
+          out.push(loc);
+        });
+        return out;
+      }
+
+      async function pushAlbumToCloud(alb, isUpdate) {
+        const slim = slimAlbumForCloud(alb);
+        const payload = Object.assign({ album: slim }, slim);
+        return await callGasAction(isUpdate ? 'updateAlbum' : 'createAlbum', payload, 2, true, 24000);
+      }
+
+      let activeCloudSyncPromise = null;
+      async function syncCloudAdminData(opts) {
+        const options = opts || {};
+        // Rescue any albums stored in backup or legacy localStorage keys before syncing
+        if (state.albums.length === 0) {
+          const rescued = recoverAnyLocalAlbums();
+          if (rescued.length > 0) state.albums = rescued;
+        }
+
+        if (!isGasEndpointReady()) {
+          syncApiStatusIndicators('⚠ ยังไม่ได้ตั้งค่า Web App URL — ข้อมูลแสดงเฉพาะที่อยู่ในเครื่องนี้', true);
+          return false;
+        }
+        if (activeCloudSyncPromise && !options.forceFresh) return activeCloudSyncPromise;
+
+        const runSync = (async () => {
+          if (!options.silent) {
+            syncApiStatusIndicators('🔄 กำลังซิงค์ข้อมูลผู้ใช้และอัลบั้มแบบสองทาง (Two-Way Sync)...', false);
+            if ($('headerQuickSyncBtn')) { $('headerQuickSyncBtn').disabled = true; $('headerQuickSyncBtn').textContent = 'กำลังซิงค์...'; }
+          }
+          try {
+            const tombstones = getDeletedTombstones();
+            const reqParams = { nocache: Date.now() };
+
+            // Step 1: Pull current Cloud state first so we know what Cloud already has vs what's missing!
+            const [albRes, usrRes, selRes] = await Promise.allSettled([
+              callGasAction('getAlbums', reqParams, 2, true, 24000),
+              callGasAction('getUsers', reqParams, 2, true, 22000),
+              callGasAction('getSelections', reqParams, 1, false, 20000)
+            ]);
+
+            if (albRes.status === 'rejected') {
+              const deepFound = await deepRecoverFromGasScript(false);
+              if (deepFound.length > 0) return true;
+              const errStr = String((albRes.reason && albRes.reason.message) || albRes.reason || '');
+              if (/getSheetByName|null/i.test(errStr)) {
+                syncApiStatusIndicators('⚠ สคริปต์ Code.gs บนเซิร์ฟเวอร์ยังไม่ได้เชื่อม Google Sheet — กดดูโค้ด Code.gs ในหน้าตั้งค่าเพื่อคัดลอกรุ่นสร้างชีตอัตโนมัติไป Deploy ใหม่', true);
+              } else if (/password|unauth|รหัส/i.test(errStr)) {
+                syncApiStatusIndicators('⚠ รหัส ADMIN_PASSWORD ไม่ตรงกับใน Code.gs — กรุณาตั้งรหัสผ่านในหน้า ตั้งค่า & API', true);
+              } else {
+                syncApiStatusIndicators('⚠ เชื่อมต่อ Cloud ไม่สำเร็จชั่วคราว — แสดงข้อมูลในเครื่อง (' + state.albums.length + ' อัลบั้ม)', true);
+              }
+              if (!options.skipRender) renderApp();
+              return false;
+            }
+
+            let rawCloudArr = extractAlbumsArrayFromRes(albRes.value);
+            if (rawCloudArr === null || (rawCloudArr.length === 0 && state.albums.length === 0)) {
+              const deepFound = await deepRecoverFromGasScript(false);
+              if (deepFound.length > 0) return true;
+            }
+            if (rawCloudArr === null) {
+              // Server responded { ok: true } WITHOUT an albums array -> older Code.gs without Albums sheet handler!
+              syncApiStatusIndicators('⚠ Web App URL นี้ยังเป็นโค้ด Code.gs รุ่นเก่าที่ไม่มีระบบเก็บตารางอัลบั้ม — กดปุ่ม "ดูโค้ด Code.gs" ในหน้าตั้งค่า คัดลอกไปวางทับแล้วกด Deploy > New version', true);
+              if (!options.skipRender) renderApp();
+              return false;
+            }
+
+            const cloudAlbums = rawCloudArr.map(normalizeAlbum).filter(Boolean);
+            await hydrateFolderOnlyAlbums(cloudAlbums);
+
+            // Clean up any tombstoned items that still exist on Cloud
+            for (const ca of cloudAlbums) {
+              if (tombstones.has(String(ca.id))) {
+                callGasAction('deleteAlbum', { id: ca.id }, 1, false).catch(() => {});
+              }
+            }
+
+            const cloudAlbumIdSet = new Set(cloudAlbums.map(a => String(a.id)));
+            const missingOnCloudAlbums = state.albums.filter(loc => loc && !loc.isSampleDemo && !tombstones.has(String(loc.id)) && (!cloudAlbumIdSet.has(String(loc.id)) || loc.needsCloudSync));
+
+            // Step 2: Merge Two-Way (Cloud + any local albums not yet on Cloud!)
+            state.albums = mergeByKeyPreferCloud(cloudAlbums, state.albums, a => String(a.id || ''));
+
+            // Push any local-only or edited albums up to Cloud automatically!
+            let pushedAlbumsCount = 0;
+            for (const locAlb of missingOnCloudAlbums) {
+              try {
+                await pushAlbumToCloud(locAlb, cloudAlbumIdSet.has(String(locAlb.id)));
+                delete locAlb.needsCloudSync;
+                pushedAlbumsCount++;
+              } catch (_) {}
+            }
+
+            // Users Two-Way Sync
+            if (usrRes.status === 'fulfilled' && usrRes.value && Array.isArray(usrRes.value.users)) {
+              const validCloudUsers = usrRes.value.users.filter(u => u && u.username);
+              const cloudUserSet = new Set(validCloudUsers.map(u => String(u.username).toLowerCase()));
+              const missingOnCloudUsers = state.users.filter(u => u && u.username && !tombstones.has('usr:' + String(u.username).toLowerCase()) && (!cloudUserSet.has(String(u.username).toLowerCase()) || u.needsCloudSync));
+              state.users = mergeByKeyPreferCloud(validCloudUsers, state.users, u => 'usr:' + String(u.username || '').toLowerCase());
+              for (const locU of missingOnCloudUsers) {
+                try {
+                  const cleanU = Object.assign({}, locU);
+                  delete cleanU.needsCloudSync;
+                  await callGasAction('saveUser', { user: cleanU }, 1, true, 20000);
+                  delete locU.needsCloudSync;
+                } catch (_) {}
+              }
+            }
+
+            if (selRes.status === 'fulfilled' && selRes.value && Array.isArray(selRes.value.selections)) {
+              if (selRes.value.selections.length > 0 || state.proofingSubmissions.length === 0) {
+                state.proofingSubmissions = selRes.value.selections;
+              }
+            }
+
+            if (state.albums.length > 0) {
+              state.sampleDemoAlbum = null;
+              if (!state.activeAlbumId || !state.albums.some(a => a.id === state.activeAlbumId)) {
+                state.activeAlbumId = state.albums[0].id;
+              }
+            }
+
+            saveAllLocal();
+            state._lastCloudSyncAt = Date.now();
+            const timeStr = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+
+            if (pushedAlbumsCount > 0) {
+              syncApiStatusIndicators(`● อัปโหลดอัลบั้มเดิมขึ้น Cloud สำเร็จ (${state.albums.length} อัลบั้ม • ${state.users.length + 1} ผู้ใช้) ✓`, false);
+            } else if (state.albums.length === 0) {
+              syncApiStatusIndicators(`● เชื่อมต่อ Cloud สำเร็จ (${timeStr}) แต่ใน Google Sheet ของลิงก์นี้ยังมี 0 อัลบั้ม — ให้เปิดเครื่องที่เคยสร้างอัลบั้มแล้วกด "🔄 ซิงค์ข้อมูล" เพื่อส่งอัลบั้มขึ้น Cloud`, true);
+            } else {
+              syncApiStatusIndicators(`● ซิงค์ Cloud ล่าสุด ${timeStr} (${state.albums.length} อัลบั้ม • ${state.users.length + 1} ผู้ใช้)`, false);
+            }
+            if (!options.skipRender) renderApp();
+            return true;
+          } catch (_) {
+            syncApiStatusIndicators('⚠ ซิงค์ไม่สำเร็จ — ตรวจสอบลิงก์ Web App URL หรือสิทธิ์ Deploy (Anyone)', true);
+            return false;
+          } finally {
+            if ($('headerQuickSyncBtn')) { $('headerQuickSyncBtn').disabled = false; $('headerQuickSyncBtn').textContent = '🔄 ซิงค์ข้อมูล'; }
+          }
+        })();
+
+        activeCloudSyncPromise = runSync;
+        runSync.finally(() => { if (activeCloudSyncPromise === runSync) activeCloudSyncPromise = null; });
+        return runSync;
       }
 
       function renderAdminProofingInbox() {
@@ -2529,6 +3391,7 @@
 
       function renderAdminView() {
         applyDesignToDOM();
+        syncApiStatusIndicators();
         if (!state.currentUser) {
           $('adminLoginGate').hidden = false;
           $('adminProtectedWrap').hidden = true;
@@ -2552,7 +3415,7 @@
         const curMeta = OS_META[state.osSection] || OS_META.albums;
         $('adminHeading').textContent = curMeta[0];
         if ($('adminSectionSubheading')) $('adminSectionSubheading').textContent = curMeta[1];
-        if ($('navOsCreateLabel')) $('navOsCreateLabel').textContent = state.editingAlbumId ? 'แก้ไขอัลบั้ม' : 'สร้างอัลบั้ม';
+        if ($('navOsCreateLabel')) $('navOsCreateLabel').textContent = state.editingAlbumId ? '✏️ แก้ไขอัลบั้ม' : '➕ สร้างอัลบั้ม';
         if ($('quickGoCreateAlbumBtn')) $('quickGoCreateAlbumBtn').hidden = state.osSection === 'create';
         if ($('navOsUsersBtn')) $('navOsUsersBtn').hidden = !isAdmin;
         if ($('navOsSettingsBtn')) $('navOsSettingsBtn').hidden = !isAdmin;
@@ -2569,7 +3432,7 @@
         $('adminApiSection').hidden = !isAdmin;
         $('studioSettingsCard').hidden = !isAdmin;
 
-        $('gasUrlInput').value = state.gasUrl;
+        $('gasUrlInput').value = isValidHttpGasUrl(state.gasUrl) ? state.gasUrl : '';
         $('adminPasswordInput').value = state.adminPassword;
         $('studioNameInput').value = state.studioBio.name || '';
         $('studioLineInput').value = state.studioBio.line || '';
@@ -2745,9 +3608,14 @@
           delBtn.className = 'btn btn-danger';
           delBtn.textContent = 'ลบ';
           delBtn.addEventListener('click', () => {
+            markItemDeletedTombstone(String(album.id));
             state.albums = state.albums.filter(x => x.id !== album.id);
+            try {
+              if (state.albums.length === 0) localStorage.removeItem(ALBUMS_BACKUP_STORAGE);
+              else localStorage.setItem(ALBUMS_BACKUP_STORAGE, JSON.stringify(state.albums));
+            } catch (_) {}
             saveAllLocal();
-            callGasAction('deleteAlbum', { id:album.id }, 0, false).catch(() => {});
+            callGasAction('deleteAlbum', { id: album.id }, 1, false).catch(() => {});
             renderAdminView();
           });
 
@@ -2765,7 +3633,7 @@
       }
 
       function renderApp() {
-        const locked = Boolean(state.clientLockedAlbum || state.clientRequestedAlbumId);
+        const locked = isClientSingleAlbumRequest();
         $('adminTopNav').hidden = locked;
         $('previewModeBar').hidden = !(locked && state.isAdminPreviewingClient);
         if (locked) state.activeView = 'gallery';
@@ -2776,39 +3644,283 @@
         if (state.activeView === 'gallery') renderGalleryView(); else renderAdminView();
       }
 
-      function triggerDownload(blob, filename) {
-        const u = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = u; a.download = filename;
-        document.body.appendChild(a); a.click(); document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(u), 3500);
+      // ================= 5-POINT MOBILE DOWNLOAD & SAVE-TO-PHOTOS ENGINE =================
+      const OBJECT_URL_REVOKE_MS = 60000; // Fix #3: 60s lifetime so iOS confirmation dialog never expires
+      const MOBILE_SHARE_BATCH_LIMIT = 15; // Fix #5: Direct Save-to-Photos batch size without .ZIP
+      const MOBILE_ZIP_PART_LIMIT = 40;    // Fix #5: Chunk large .ZIPs on mobile to prevent Safari RAM crash
+
+      function detectInAppBrowser() {
+        const ua = String((typeof navigator !== 'undefined' && navigator.userAgent) || '');
+        if (/Line\//i.test(ua)) return { isInApp: true, isLine: true, name: 'LINE' };
+        if (/Instagram/i.test(ua)) return { isInApp: true, isLine: false, name: 'Instagram' };
+        if (/FBAN|FBAV|FB_IAB/i.test(ua)) return { isInApp: true, isLine: false, name: 'Facebook' };
+        if (/Messenger/i.test(ua)) return { isInApp: true, isLine: false, name: 'Messenger' };
+        if (/TikTok|BytedanceWebview/i.test(ua)) return { isInApp: true, isLine: false, name: 'TikTok' };
+        return { isInApp: false, isLine: false, name: '' };
+      }
+      const inAppBrowserInfo = detectInAppBrowser();
+
+      function jumpToExternalBrowser(feedbackBtn) {
+        try {
+          const isGasIframe = hasNativeGasBridge() || /\.googleusercontent\.com$/i.test(window.location.hostname || '');
+          const startHref = (isGasIframe && state.clientLockedAlbum) ? buildShareUrl(state.clientLockedAlbum) : window.location.href;
+          const u = new URL(startHref);
+          u.searchParams.set('openExternalBrowser', '1');
+          const targetHref = u.toString();
+          if (inAppBrowserInfo.isLine) {
+            window.location.href = targetHref;
+            return;
+          }
+          if (navigator.clipboard) navigator.clipboard.writeText(startHref).catch(() => {});
+          const w = window.open(targetHref, '_blank', 'noopener');
+          if (!w && feedbackBtn) {
+            const orig = feedbackBtn.textContent;
+            feedbackBtn.textContent = 'คัดลอกลิงก์แล้ว — วางใน Safari/Chrome ได้เลย ✓';
+            setTimeout(() => { feedbackBtn.textContent = orig; }, 2600);
+          }
+        } catch (_) {}
       }
 
+      function initInAppBrowserBanner() {
+        const banner = $('inAppBrowserBanner');
+        if (!banner || !inAppBrowserInfo.isInApp) return;
+        $('inAppBrowserText').textContent = `คุณกำลังเปิดผ่านเบราว์เซอร์ในแอป ${inAppBrowserInfo.name} แนะนำให้เปิดใน Safari / Chrome เพื่อให้บันทึกรูปเข้าอัลบั้มมือถือได้สมบูรณ์`;
+        banner.hidden = false;
+      }
+
+      function canNativeShareFiles(filesArr) {
+        try {
+          return Boolean(navigator.share && navigator.canShare && Array.isArray(filesArr) && filesArr.length > 0 && navigator.canShare({ files: filesArr }));
+        } catch (_) {
+          return false;
+        }
+      }
+
+      function triggerAnchorDownload(blob, filename) {
+        if (!blob) return;
+        const u = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = u;
+        a.download = filename || 'photo.jpg';
+        a.rel = 'noopener';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => { try { URL.revokeObjectURL(u); } catch (_) {} }, OBJECT_URL_REVOKE_MS);
+      }
+
+      async function prepareShareablePhotoFile(blob, filename) {
+        if (!blob) return null;
+        let outBlob = blob;
+        let cleanName = String(filename || 'photo.jpg').trim() || 'photo.jpg';
+        if (/svg/i.test(outBlob.type) || /\.svg$/i.test(cleanName)) {
+          outBlob = await normalizeBlobTo2048px(outBlob, true);
+          cleanName = cleanName.replace(/\.svg$/i, '') + '.jpg';
+        }
+        let mime = outBlob.type;
+        if (!/^image\/(jpeg|png|webp)$/i.test(mime)) {
+          mime = /\.png$/i.test(cleanName) ? 'image/png' : 'image/jpeg';
+        }
+        if (!/\.(jpe?g|png|webp)$/i.test(cleanName)) {
+          cleanName += (mime === 'image/png' ? '.png' : '.jpg');
+        }
+        return new File([outBlob], cleanName, { type: mime, lastModified: Date.now() });
+      }
+
+      const pendingMobileSaveState = {
+        files: [],
+        remainingQueue: [],
+        fallbackBlob: null,
+        fallbackName: '',
+        previewObjectUrl: ''
+      };
+
+      function closeMobileSaveModal() {
+        $('mobileSaveModal').hidden = true;
+        if (pendingMobileSaveState.previewObjectUrl) {
+          const oldUrl = pendingMobileSaveState.previewObjectUrl;
+          pendingMobileSaveState.previewObjectUrl = '';
+          setTimeout(() => { try { URL.revokeObjectURL(oldUrl); } catch (_) {} }, 5000);
+        }
+        $('mobileSavePreviewImg').src = '';
+        syncModalLock();
+      }
+
+      function openMobileSaveSheet(opts) {
+        if (pendingMobileSaveState.previewObjectUrl) {
+          try { URL.revokeObjectURL(pendingMobileSaveState.previewObjectUrl); } catch (_) {}
+          pendingMobileSaveState.previewObjectUrl = '';
+        }
+        const files = opts.files || [];
+        pendingMobileSaveState.files = files;
+        pendingMobileSaveState.remainingQueue = opts.remainingQueue || [];
+        pendingMobileSaveState.fallbackBlob = opts.fallbackBlob || (files[0] || null);
+        pendingMobileSaveState.fallbackName = opts.fallbackName || (files[0] ? files[0].name : 'photo.jpg');
+
+        const shareSupported = canNativeShareFiles(files);
+        const isSingleImage = files.length === 1 && /^image\//i.test(files[0].type);
+
+        $('mobileSaveModalTitle').textContent = files.length > 1
+          ? `พร้อมบันทึก ${files.length} รูปเข้าอัลบั้มมือถือ`
+          : 'บันทึกรูปภาพเข้ามือถือ';
+
+        if (shareSupported && files.length > 1) {
+          $('mobileSaveModalHint').textContent = `เตรียมภาพครบ ${files.length} รูปเรียบร้อยแล้ว แตะปุ่มสีเขียวด้านล่างแล้วเลือก "Save ${files.length} Images" (บันทึกรูปภาพ) เพื่อเซฟเข้าแอปรูปภาพทันที`;
+        } else if (shareSupported) {
+          $('mobileSaveModalHint').textContent = 'เตรียมไฟล์ภาพเรียบร้อยแล้ว แตะปุ่มสีเขียวเพื่อเลือก "บันทึกรูปภาพ (Save Image)" เข้าแอปรูปภาพ หรือแตะค้างที่รูปด้านล่าง';
+        } else {
+          $('mobileSaveModalHint').textContent = 'แตะค้างที่รูปภาพด้านล่าง 1–2 วินาที แล้วเลือก "บันทึกรูปภาพ (Save to Photos)" เพื่อเซฟเข้าอัลบั้มรูปโดยตรง';
+        }
+
+        if (isSingleImage) {
+          const prevUrl = URL.createObjectURL(files[0]);
+          pendingMobileSaveState.previewObjectUrl = prevUrl;
+          $('mobileSavePreviewImg').src = prevUrl;
+          $('mobileSavePreviewWrap').hidden = false;
+        } else {
+          $('mobileSavePreviewWrap').hidden = true;
+        }
+
+        $('confirmMobileShareSaveBtn').hidden = !shareSupported;
+        if (shareSupported) {
+          $('confirmMobileShareSaveBtn').textContent = files.length > 1
+            ? `📲 แตะเพื่อบันทึกทั้ง ${files.length} รูปเข้าแอปรูปภาพ`
+            : '📲 แตะเพื่อบันทึกเข้าแอปรูปภาพ (Save Image)';
+        }
+        $('fallbackDirectDownloadBtn').hidden = shareSupported && files.length > 1;
+        $('fallbackDirectDownloadBtn').textContent = files.length > 1 ? `ดาวน์โหลดเป็นไฟล์รูปทั้ง ${files.length} ใบ` : 'ดาวน์โหลดเป็นไฟล์ลงเครื่อง';
+        $('modalOpenExternalBtn').hidden = !inAppBrowserInfo.isInApp;
+
+        $('mobileSaveModal').hidden = false;
+        syncModalLock();
+      }
+
+      // Fix #1, #2, #3, #4 unified in triggerDownload
+      async function triggerDownload(blob, filename) {
+        if (!blob) return;
+        const name = String(filename || 'download');
+        const isZip = /\.zip$/i.test(name) || /zip/i.test(blob.type || '');
+
+        if (isZip || !isMobilePhone()) {
+          triggerAnchorDownload(blob, name);
+          return;
+        }
+
+        const photoFile = await prepareShareablePhotoFile(blob, name);
+        if (!photoFile) {
+          triggerAnchorDownload(blob, name);
+          return;
+        }
+
+        // Fix #2: Inside LINE / IG / FB In-App Browser where Web Share file API is blocked -> show Long-Press Save Modal
+        if (inAppBrowserInfo.isInApp && !canNativeShareFiles([photoFile])) {
+          openMobileSaveSheet({ files: [photoFile], fallbackBlob: photoFile, fallbackName: photoFile.name });
+          return;
+        }
+
+        // Fix #1: Mobile Web Share API -> "Save Image" straight to iOS/Android Photos app
+        if (canNativeShareFiles([photoFile])) {
+          try {
+            await navigator.share({ files: [photoFile], title: photoFile.name });
+            return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+            // Fix #4: iOS User Activation expired during network fetch -> open 1-tap fresh gesture sheet!
+            openMobileSaveSheet({ files: [photoFile], fallbackBlob: photoFile, fallbackName: photoFile.name });
+            return;
+          }
+        }
+
+        // Mobile browser without file-share support: open preview sheet (long-press save + direct file button)
+        openMobileSaveSheet({ files: [photoFile], fallbackBlob: photoFile, fallbackName: photoFile.name });
+      }
+
+      // Fix #5: Save 1–15+ Selected Photos Directly to Phone Camera Roll (No .ZIP needed!)
+      async function preparePhotoBatchFiles(photosSlice, lblEl, totalLabelPrefix) {
+        const outFiles = [];
+        for (let start = 0; start < photosSlice.length; start += BATCH_CHUNK_SIZE) {
+          const chunk = photosSlice.slice(start, start + BATCH_CHUNK_SIZE);
+          if (lblEl) lblEl.textContent = `${totalLabelPrefix} (${Math.min(photosSlice.length, start + chunk.length)}/${photosSlice.length})...`;
+          const blobs = await Promise.all(chunk.map(ph => request2048PhotoBlob(ph)));
+          for (let i = 0; i < blobs.length; i++) {
+            if (!blobs[i]) continue;
+            const baseName = chunk[i].name.replace(/\.[a-z0-9]{3,4}$/i, '') + '_2048px.jpg';
+            const f = await prepareShareablePhotoFile(blobs[i], baseName);
+            if (f) outFiles.push(f);
+          }
+        }
+        return outFiles;
+      }
+
+      async function savePhotosDirectToPhone(photosList) {
+        if (!photosList || !photosList.length) return;
+        const btn = $('saveSelectedToPhotosBtn');
+        const lbl = $('saveSelectedToPhotosLabel');
+        const origLabel = lbl ? lbl.textContent : 'บันทึกรูปเข้ามือถือ';
+        if (btn) btn.disabled = true;
+
+        try {
+          const firstSlice = photosList.slice(0, MOBILE_SHARE_BATCH_LIMIT);
+          const restQueue = photosList.slice(MOBILE_SHARE_BATCH_LIMIT);
+          const files = await preparePhotoBatchFiles(firstSlice, lbl, 'กำลังเตรียมรูป');
+          if (!files.length) return;
+
+          if (canNativeShareFiles(files) && restQueue.length === 0) {
+            try {
+              await navigator.share({ files, title: `${files.length} Photos` });
+              if (lbl) lbl.textContent = `บันทึกครบ ${files.length} รูป ✓`;
+              return;
+            } catch (err) {
+              if (err && err.name === 'AbortError') return;
+            }
+          }
+          openMobileSaveSheet({ files, remainingQueue: restQueue, fallbackBlob: files[0], fallbackName: files[0].name });
+        } finally {
+          setTimeout(() => {
+            if (btn) btn.disabled = state.selectedPhotoIds.size === 0;
+            if (lbl) lbl.textContent = state.selectedPhotoIds.size > 0 ? `บันทึกรูปเข้ามือถือ (${state.selectedPhotoIds.size})` : origLabel;
+          }, 1200);
+        }
+      }
+
+      // Fix #5: Mobile RAM-Safe Chunked .ZIP with STORE fast-packaging
       async function downloadZip(photos, baseName, btnEl, lblEl, defText, isSocial2048) {
         if (!photos.length || !window.JSZip) return;
         btnEl.disabled = true;
+        const cleanBase = String(baseName || 'Gallery').trim().replace(/\s+/g, '_');
+        const maxPerZip = isMobilePhone() ? MOBILE_ZIP_PART_LIMIT : photos.length;
+        const totalParts = Math.ceil(photos.length / maxPerZip);
+
         try {
-          const zip = new window.JSZip();
-          let doneCount = 0;
-          // Fetch multiple photos simultaneously in parallel waves of 6!
-          for (let start = 0; start < photos.length; start += BATCH_CHUNK_SIZE) {
-            const slice = photos.slice(start, start + BATCH_CHUNK_SIZE);
-            lblEl.textContent = `ดึงภาพพร้อมกัน (${Math.min(photos.length, start + slice.length)}/${photos.length})...`;
-            const blobs = await Promise.all(slice.map(ph => isSocial2048 ? request2048PhotoBlob(ph) : requestPhotoBlob(ph, true)));
-            blobs.forEach((b, idx) => {
-              doneCount++;
-              if (!b) return;
-              const origName = slice[idx].name;
-              const outName = isSocial2048 ? (origName.replace(/\.[a-z0-9]{3,4}$/i, '') + '_2048px.jpg') : origName;
-              zip.file(outName, b);
-            });
+          for (let partIdx = 0; partIdx < totalParts; partIdx++) {
+            const partPhotos = photos.slice(partIdx * maxPerZip, (partIdx + 1) * maxPerZip);
+            const zip = new window.JSZip();
+            const partTag = totalParts > 1 ? ` [ชุด ${partIdx + 1}/${totalParts}]` : '';
+
+            for (let start = 0; start < partPhotos.length; start += BATCH_CHUNK_SIZE) {
+              const slice = partPhotos.slice(start, start + BATCH_CHUNK_SIZE);
+              lblEl.textContent = `ดึงภาพ${partTag} (${Math.min(partPhotos.length, start + slice.length)}/${partPhotos.length})...`;
+              const blobs = await Promise.all(slice.map(ph => isSocial2048 ? request2048PhotoBlob(ph) : requestPhotoBlob(ph, true)));
+              blobs.forEach((b, idx) => {
+                if (!b) return;
+                const origName = slice[idx].name;
+                const outName = isSocial2048 ? (origName.replace(/\.[a-z0-9]{3,4}$/i, '') + '_2048px.jpg') : origName;
+                zip.file(outName, b, { compression: 'STORE' });
+              });
+            }
+
+            lblEl.textContent = `กำลังสร้างไฟล์ .ZIP${partTag}...`;
+            const out = await zip.generateAsync({ type: 'blob', streamFiles: true, compression: 'STORE' });
+            const zipFileName = totalParts > 1 ? `${cleanBase}_Part${partIdx + 1}of${totalParts}.zip` : `${cleanBase}.zip`;
+            triggerAnchorDownload(out, zipFileName);
+
+            if (partIdx < totalParts - 1) {
+              await new Promise(r => setTimeout(r, 900));
+            }
           }
-          lblEl.textContent = 'กำลังบีบอัด .ZIP...';
-          const out = await zip.generateAsync({ type:'blob', streamFiles:true });
-          triggerDownload(out, baseName + '.zip');
           lblEl.textContent = 'ดาวน์โหลดสำเร็จ ✓';
         } finally {
-          setTimeout(() => { lblEl.textContent = defText; btnEl.disabled = false; }, 1600);
+          setTimeout(() => { lblEl.textContent = defText; btnEl.disabled = false; }, 1800);
         }
       }
 
@@ -2862,7 +3974,13 @@
 
       // ================= EVENT LISTENERS =================
       $('navGalleryBtn').addEventListener('click', () => { state.activeView = 'gallery'; renderApp(); });
-      $('navAdminBtn').addEventListener('click', () => { state.activeView = 'admin'; renderApp(); });
+      $('navAdminBtn').addEventListener('click', () => {
+        state.activeView = 'admin';
+        renderApp();
+        if (isGasEndpointReady() && (!state._lastCloudSyncAt || Date.now() - state._lastCloudSyncAt > 10000)) {
+          syncCloudAdminData({ forceFresh: true, silent: !state.currentUser });
+        }
+      });
       $('brandHomeBtn').addEventListener('click', () => { if (!state.clientLockedAlbum) { state.activeView = 'gallery'; renderApp(); } });
       $('emptyGoAdminBtn').addEventListener('click', () => { state.activeView = 'admin'; renderApp(); });
       $('loadSampleDemoBtn').addEventListener('click', () => { state.sampleDemoAlbum = buildSampleDemoAlbum(); renderApp(); });
@@ -2887,12 +4005,79 @@
       });
       $('clearSelectionBtn').addEventListener('click', () => { state.selectedPhotoIds.clear(); saveSelectionLocal(getCurrentAlbum()); state.filterSelectedOnly = false; renderGalleryView(); });
 
+      $('saveSelectedToPhotosBtn').addEventListener('click', () => {
+        const a = getCurrentAlbum();
+        if (!a) return;
+        savePhotosDirectToPhone(a.photos.filter(p => state.selectedPhotoIds.has(p.id)));
+      });
+      $('openExternalBrowserBtn').addEventListener('click', () => jumpToExternalBrowser($('openExternalBrowserBtn')));
+      $('dismissInAppBannerBtn').addEventListener('click', () => { $('inAppBrowserBanner').hidden = true; });
+      $('modalOpenExternalBtn').addEventListener('click', () => jumpToExternalBrowser($('modalOpenExternalBtn')));
+      $('closeMobileSaveModalBtn').addEventListener('click', closeMobileSaveModal);
+      $('mobileSaveModal').addEventListener('click', (e) => { if (e.target === $('mobileSaveModal')) closeMobileSaveModal(); });
+
+      $('confirmMobileShareSaveBtn').addEventListener('click', async () => {
+        const filesToShare = pendingMobileSaveState.files || [];
+        if (!filesToShare.length) return;
+        try {
+          await navigator.share({ files: filesToShare, title: `${filesToShare.length} Photos` });
+          if (pendingMobileSaveState.remainingQueue && pendingMobileSaveState.remainingQueue.length > 0) {
+            const nextBatch = pendingMobileSaveState.remainingQueue.slice(0, MOBILE_SHARE_BATCH_LIMIT);
+            const restAfter = pendingMobileSaveState.remainingQueue.slice(MOBILE_SHARE_BATCH_LIMIT);
+            $('confirmMobileShareSaveBtn').disabled = true;
+            $('confirmMobileShareSaveBtn').textContent = `กำลังเตรียมชุดถัดไป (${nextBatch.length} รูป)...`;
+            const nextFiles = await preparePhotoBatchFiles(nextBatch, null, '');
+            $('confirmMobileShareSaveBtn').disabled = false;
+            if (nextFiles.length > 0) {
+              openMobileSaveSheet({ files: nextFiles, remainingQueue: restAfter, fallbackBlob: nextFiles[0], fallbackName: nextFiles[0].name });
+              return;
+            }
+          }
+          closeMobileSaveModal();
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      });
+
+      $('fallbackDirectDownloadBtn').addEventListener('click', async () => {
+        const files = pendingMobileSaveState.files || [];
+        if (files.length > 1) {
+          for (let i = 0; i < files.length; i++) {
+            triggerAnchorDownload(files[i], files[i].name);
+            if (i < files.length - 1) await new Promise(r => setTimeout(r, 260));
+          }
+        } else if (pendingMobileSaveState.fallbackBlob) {
+          triggerAnchorDownload(pendingMobileSaveState.fallbackBlob, pendingMobileSaveState.fallbackName);
+        }
+        closeMobileSaveModal();
+      });
+
       $('downloadSelectedBtn').addEventListener('click', () => { const a = getCurrentAlbum(); downloadZip(a.photos.filter(p => state.selectedPhotoIds.has(p.id)), a.title + '-selected', $('downloadSelectedBtn'), $('downloadSelectedLabel'), 'ดาวน์โหลดที่เลือก', false); });
       $('downloadSelectedSocialBtn').addEventListener('click', () => { const a = getCurrentAlbum(); downloadZip(a.photos.filter(p => state.selectedPhotoIds.has(p.id)), a.title + '-2048px', $('downloadSelectedSocialBtn'), $('downloadSelectedSocialLabel'), 'ที่เลือก Social (2048px)', true); });
       $('downloadAlbumSocialBtn').addEventListener('click', () => { const a = getCurrentAlbum(); downloadZip(getVisiblePhotos(a), a.title + '-2048px', $('downloadAlbumSocialBtn'), $('downloadAlbumSocialLabel'), 'ทั้งอัลบั้ม Social (2048px)', true); });
       $('downloadAlbumBtn').addEventListener('click', () => { const a = getCurrentAlbum(); downloadZip(getVisiblePhotos(a), a.title, $('downloadAlbumBtn'), $('downloadAlbumLabel'), 'ดาวน์โหลดทั้งอัลบั้ม (.ZIP)', false); });
 
-      // Multi-User Login Form
+      // Login Card API URL Toggle & Input
+      if ($('toggleLoginApiInputBtn')) {
+        $('toggleLoginApiInputBtn').addEventListener('click', () => {
+          state._userToggledLoginApi = true;
+          $('loginApiInputWrap').hidden = !$('loginApiInputWrap').hidden;
+        });
+      }
+      if ($('loginGasUrlInput')) {
+        const applyLoginUrl = (val) => {
+          const clean = String(val || '').trim();
+          if (clean) {
+            state.gasUrl = clean;
+            saveAllLocal();
+          }
+          syncApiStatusIndicators();
+        };
+        $('loginGasUrlInput').addEventListener('input', (e) => applyLoginUrl(e.target.value));
+        $('loginGasUrlInput').addEventListener('change', (e) => applyLoginUrl(e.target.value));
+      }
+
+      // Multi-User Login Form (Auto-Syncs Users & Albums from Cloud on Mobile Login!)
       $('adminLoginForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const uname = $('adminLoginUsernameInput').value.trim();
@@ -2900,33 +4085,64 @@
         if (!uname || !pass) return;
         $('adminLoginFeedback').hidden = true;
 
-        const passHash = await sha256Hex(pass);
-        const matchedUser = state.users.find(u => u.username.toLowerCase() === uname.toLowerCase());
-
-        if (matchedUser) {
-          if (matchedUser.passwordHash !== passHash) {
-            $('adminLoginFeedback').hidden = false;
-            $('adminLoginFeedback').textContent = 'รหัสผ่านของผู้ใช้งานไม่ถูกต้อง';
-            return;
-          }
-          state.currentUser = { id:matchedUser.id, username:matchedUser.username, displayName:matchedUser.displayName, role:matchedUser.role };
-        } else if (uname.toLowerCase() === 'admin') {
+        if ($('loginGasUrlInput') && $('loginGasUrlInput').value.trim()) {
+          state.gasUrl = $('loginGasUrlInput').value.trim();
+          saveAllLocal();
+        }
+        if (uname.toLowerCase() === 'admin') {
           state.adminPassword = pass;
-          state.currentUser = { id:'master-admin', username:'admin', displayName:'ผู้ดูแลระบบหลัก', role:'admin' };
-        } else {
-          $('adminLoginFeedback').hidden = false;
-          $('adminLoginFeedback').textContent = 'ไม่พบชื่อผู้ใช้งานนี้ในระบบ (หากเข้าใช้งานครั้งแรกให้ใช้ชื่อผู้ใช้ admin)';
-          return;
         }
 
-        const sessionStr = JSON.stringify(state.currentUser);
+        const submitBtn = $('adminLoginSubmitBtn');
+        const origBtnText = submitBtn ? submitBtn.textContent : 'เข้าสู่ระบบหลังบ้าน';
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.textContent = isGasEndpointReady() ? 'กำลังซิงค์ผู้ใช้งาน & อัลบั้มจาก Cloud...' : 'กำลังเข้าสู่ระบบ...';
+        }
+
         try {
-          if ($('rememberLoginCheck').checked) localStorage.setItem(AUTH_USER_STORAGE, sessionStr);
-          else sessionStorage.setItem(AUTH_USER_STORAGE, sessionStr);
-          if (state.adminPassword) localStorage.setItem(ADMIN_PASS_STORAGE, state.adminPassword);
-        } catch (_) {}
-        $('adminLoginPasswordInput').value = '';
-        renderAdminView();
+          if (isGasEndpointReady()) {
+            await syncCloudAdminData({ forceFresh: true, silent: true, skipRender: true });
+          }
+
+          const passHash = await sha256Hex(pass);
+          const matchedUser = state.users.find(u => u.username.toLowerCase() === uname.toLowerCase());
+
+          if (matchedUser) {
+            if (matchedUser.passwordHash !== passHash) {
+              $('adminLoginFeedback').hidden = false;
+              $('adminLoginFeedback').textContent = 'รหัสผ่านของผู้ใช้งานไม่ถูกต้อง';
+              return;
+            }
+            state.currentUser = { id:matchedUser.id, username:matchedUser.username, displayName:matchedUser.displayName, role:matchedUser.role };
+          } else if (uname.toLowerCase() === 'admin') {
+            state.adminPassword = pass;
+            state.currentUser = { id:'master-admin', username:'admin', displayName:'ผู้ดูแลระบบหลัก', role:'admin' };
+          } else {
+            $('adminLoginFeedback').hidden = false;
+            if (!isGasEndpointReady()) {
+              $('loginApiInputWrap').hidden = false;
+              $('adminLoginFeedback').textContent = 'มือถือเครื่องนี้ยังไม่ได้ผูก Web App URL ซิงค์ฐานข้อมูล กรุณาวางลิงก์ Web App URL ด้านล่าง (หรือสแกน QR ซิงค์จากหน้าตั้งค่าในคอมพิวเตอร์)';
+            } else {
+              $('adminLoginFeedback').textContent = 'ไม่พบชื่อผู้ใช้งานนี้ในระบบ Cloud (กรุณาตรวจสอบการสะกด Username หรือให้ Admin กดซิงค์ข้อมูล)';
+            }
+            return;
+          }
+
+          const sessionStr = JSON.stringify(state.currentUser);
+          try {
+            if ($('rememberLoginCheck').checked) localStorage.setItem(AUTH_USER_STORAGE, sessionStr);
+            else sessionStorage.setItem(AUTH_USER_STORAGE, sessionStr);
+            if (state.adminPassword) localStorage.setItem(ADMIN_PASS_STORAGE, state.adminPassword);
+          } catch (_) {}
+          $('adminLoginPasswordInput').value = '';
+          renderAdminView();
+        } finally {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = origBtnText;
+          }
+        }
       });
 
       $('adminLogoutBtn').addEventListener('click', () => {
@@ -2986,9 +4202,11 @@
           displayName,
           role,
           passwordHash,
-          createdAt: existing ? existing.createdAt : new Date().toLocaleDateString('th-TH')
+          createdAt: existing ? existing.createdAt : new Date().toLocaleDateString('th-TH'),
+          needsCloudSync: true
         };
 
+        unmarkDeletedTombstone('usr:' + username.toLowerCase());
         if (state.editingUserId) {
           const idx = state.users.findIndex(u => u.id === state.editingUserId);
           if (idx !== -1) state.users[idx] = userObj;
@@ -2997,18 +4215,65 @@
         }
 
         saveAllLocal();
-        callGasAction('saveUser', { user:userObj }, 1, false).catch(() => {});
         resetUserForm();
         renderUserManagementList();
-        fb.className = 'inline-feedback success'; fb.hidden = false;
-        fb.textContent = `บันทึกผู้ใช้งาน @${userObj.username} (${userObj.role === 'admin' ? 'Admin' : 'Photographer'}) เรียบร้อยแล้ว ✓`;
-        setTimeout(() => { fb.hidden = true; }, 2400);
+
+        let syncedOk = false;
+        if (isGasEndpointReady()) {
+          try {
+            const payloadUser = Object.assign({}, userObj);
+            delete payloadUser.needsCloudSync;
+            await callGasAction('saveUser', { user: payloadUser }, 2, true, 20000);
+            delete userObj.needsCloudSync;
+            saveAllLocal();
+            syncedOk = true;
+          } catch (_) {}
+        }
+
+        fb.className = syncedOk ? 'inline-feedback success' : 'inline-feedback info';
+        fb.hidden = false;
+        fb.textContent = syncedOk
+          ? `บันทึกผู้ใช้งาน @${userObj.username} และซิงค์ขึ้น Cloud เรียบร้อยแล้ว ✓ (ล็อกอินในมือถือได้ทันที)`
+          : `บันทึก @${userObj.username} ในเครื่องแล้ว (รอซิงค์ขึ้น Cloud เมื่อเชื่อมต่อ Web App URL)`;
+        setTimeout(() => { fb.hidden = true; }, 3400);
       });
 
-      // Embedded API Config & Code.gs Viewer
-      $('toggleApiConfigBtn').addEventListener('click', () => { $('apiAdvancedDrawer').hidden = !$('apiAdvancedDrawer').hidden; });
-      $('gasUrlInput').addEventListener('change', (e) => { state.gasUrl = e.target.value.trim() || EMBEDDED_GAS_URL; saveAllLocal(); });
+      // Embedded API Config, Quick Sync & Mobile Pairing QR
+      $('toggleApiConfigBtn').addEventListener('click', () => {
+        state._userToggledAdvApi = true;
+        $('apiAdvancedDrawer').hidden = !$('apiAdvancedDrawer').hidden;
+      });
+      $('gasUrlInput').addEventListener('change', async (e) => {
+        const nextUrl = e.target.value.trim();
+        state.gasUrl = nextUrl || EMBEDDED_GAS_URL;
+        saveAllLocal();
+        syncApiStatusIndicators();
+        if (isGasEndpointReady()) {
+          await syncCloudAdminData({ forceFresh: true });
+        }
+      });
       $('adminPasswordInput').addEventListener('change', (e) => { state.adminPassword = e.target.value.trim(); saveAllLocal(); });
+
+      if ($('headerQuickSyncBtn')) {
+        $('headerQuickSyncBtn').addEventListener('click', () => syncCloudAdminData({ forceFresh: true }));
+      }
+      ['galleryRecoverScriptBtn', 'adminRecoverScriptBtn', 'emptyRecoverScriptBtn'].forEach((btnId) => {
+        if ($(btnId)) {
+          $(btnId).addEventListener('click', () => deepRecoverFromGasScript(true));
+        }
+      });
+      if ($('openMobileSyncQrBtn')) {
+        $('openMobileSyncQrBtn').addEventListener('click', () => {
+          const pairUrl = buildMobileAdminPairUrl();
+          $('qrModalTitle').textContent = 'สแกนเพื่อซิงค์หลังบ้านเข้ามือถือ';
+          $('qrModalUrlInput').value = pairUrl;
+          $('qrModalCopyBtn').textContent = 'คัดลอกลิงก์';
+          renderQrIntoBox($('qrModalCodeBox'), pairUrl);
+          $('qrShareModal').hidden = false;
+          setQrModalTab('simple');
+          syncModalLock();
+        });
+      }
 
       $('openCodeGsModalBtn').addEventListener('click', () => { $('embeddedCodeGsPre').textContent = EMBEDDED_CODE_GS_SOURCE; $('codeGsModal').hidden = false; syncModalLock(); });
       $('closeCodeGsModalBtn').addEventListener('click', () => { $('codeGsModal').hidden = true; syncModalLock(); });
@@ -3019,20 +4284,11 @@
       });
 
       $('syncGasBtn').addEventListener('click', async () => {
-        $('syncGasBtn').disabled = true; $('syncGasBtn').textContent = 'กำลังซิงค์...';
-        try {
-          const [albRes, usrRes] = await Promise.allSettled([callGasAction('getAlbums', {}, 1, true), callGasAction('getUsers', {}, 1, true)]);
-          if (albRes.status === 'fulfilled' && albRes.value && Array.isArray(albRes.value.albums || albRes.value.data)) {
-            const arr = albRes.value.albums || albRes.value.data;
-            if (arr.length) state.albums = arr.map(normalizeAlbum).filter(Boolean);
-          }
-          if (usrRes.status === 'fulfilled' && usrRes.value && Array.isArray(usrRes.value.users)) {
-            if (usrRes.value.users.length) state.users = usrRes.value.users;
-          }
-          saveAllLocal();
-          $('syncGasBtn').textContent = 'ซิงค์สำเร็จ ✓';
-        } catch (_) { $('syncGasBtn').textContent = 'ใช้ข้อมูลในเครื่อง'; }
-        setTimeout(() => { $('syncGasBtn').disabled = false; $('syncGasBtn').textContent = 'ซิงค์ข้อมูลล่าสุด'; renderAdminView(); }, 1400);
+        $('syncGasBtn').disabled = true;
+        $('syncGasBtn').textContent = 'กำลังซิงค์...';
+        const ok = await syncCloudAdminData({ forceFresh: true });
+        $('syncGasBtn').textContent = ok ? 'ซิงค์สำเร็จ ✓' : 'ตรวจสอบลิงก์ URL';
+        setTimeout(() => { $('syncGasBtn').disabled = false; $('syncGasBtn').textContent = 'ซิงค์ข้อมูลล่าสุด'; renderAdminView(); }, 1600);
       });
 
       // Customizer Controls
@@ -3076,14 +4332,44 @@
       if ($('emptyStateCreateAlbumBtn')) $('emptyStateCreateAlbumBtn').addEventListener('click', openFreshCreatePanel);
 
       // Album Create / Edit
+      $('driveFolderInput').addEventListener('input', () => {
+        const nextFid = extractDriveId($('driveFolderInput').value);
+        if (nextFid && state.stagedFolderId && nextFid !== state.stagedFolderId) {
+          state.stagedFolderId = '';
+          state.stagedPhotos = [];
+          state.stagedCoverDriveId = '';
+          $('stagedPhotosSection').hidden = true;
+        }
+      });
+
       $('fetchFolderBtn').addEventListener('click', async () => {
         const fid = extractDriveId($('driveFolderInput').value);
-        if (!fid) { $('formFeedback').hidden = false; $('formFeedback').textContent = 'กรุณาวางลิงก์โฟลเดอร์ Google Drive ที่ถูกต้อง'; return; }
-        $('formFeedback').hidden = true;
-        $('fetchFolderBtn').disabled = true; $('fetchFolderBtn').textContent = 'กำลังดึง...';
+        const fb = $('formFeedback');
+        if (!fid) {
+          fb.className = 'inline-feedback error';
+          fb.hidden = false;
+          fb.textContent = 'กรุณาวางลิงก์โฟลเดอร์ Google Drive หรือ Folder ID ที่ถูกต้อง';
+          return;
+        }
+        fb.className = 'inline-feedback info';
+        fb.hidden = false;
+        fb.textContent = '🔄 กำลังดึงรายการรูปภาพจาก Google Drive API...';
+        $('fetchFolderBtn').disabled = true;
+        $('fetchFolderBtn').textContent = 'กำลังดึง...';
         state.stagedFolderId = fid;
         state.stagedPhotos = await fetchFolderPhotos(fid);
-        $('fetchFolderBtn').disabled = false; $('fetchFolderBtn').textContent = 'ดึงรูป';
+        state.stagedCoverDriveId = (state.stagedPhotos[0] && state.stagedPhotos[0].driveId) || '';
+        $('fetchFolderBtn').disabled = false;
+        $('fetchFolderBtn').textContent = 'ดึงรูป';
+        if (state.stagedPhotos.length > 0) {
+          fb.className = 'inline-feedback success';
+          fb.hidden = false;
+          fb.textContent = `✓ ดึงรูปภาพจาก Google Drive สำเร็จ (${state.stagedPhotos.length} รูป) — คลิกรูปด้านล่างเพื่อเลือกหน้าปกได้ทันที`;
+        } else {
+          fb.className = 'inline-feedback error';
+          fb.hidden = false;
+          fb.textContent = 'ไม่พบรูปภาพในโฟลเดอร์นี้ หรือสคริปต์ยังไม่มีสิทธิ์เข้าถึงโฟลเดอร์ (ตรวจสอบว่าแชร์โฟลเดอร์ Google Drive แล้ว)';
+        }
         renderAdminView();
       });
 
@@ -3093,6 +4379,8 @@
         $('cancelEditBtn').hidden = true;
         $('albumForm').reset();
         state.stagedPhotos = [];
+        state.stagedFolderId = '';
+        state.stagedCoverDriveId = '';
         state.osSection = 'albums';
         renderAdminView();
       });
@@ -3106,8 +4394,12 @@
           return;
         }
         $('formFeedback').hidden = true;
-        const fid = extractDriveId($('driveFolderInput').value) || state.stagedFolderId;
-        if (!state.stagedPhotos.length && fid) state.stagedPhotos = await fetchFolderPhotos(fid);
+        const typedFid = extractDriveId($('driveFolderInput').value);
+        const fid = typedFid || state.stagedFolderId;
+        if (fid && (!state.stagedPhotos.length || (typedFid && state.stagedFolderId !== typedFid))) {
+          state.stagedFolderId = fid;
+          state.stagedPhotos = await fetchFolderPhotos(fid);
+        }
         const rawPin = $('albumPinInput').value.trim();
         const existing = state.editingAlbumId ? state.albums.find(x => x.id === state.editingAlbumId) : null;
         const pinHash = rawPin ? await sha256Hex(rawPin) : (existing ? existing.pinHash : '');
@@ -3130,14 +4422,15 @@
           photos: state.stagedPhotos.slice()
         };
 
-        if (state.editingAlbumId) {
+        const isUpdate = Boolean(state.editingAlbumId);
+        alb.needsCloudSync = true;
+        if (isUpdate) {
           const i = state.albums.findIndex(x => x.id === state.editingAlbumId);
           if (i !== -1) state.albums[i] = alb;
         } else {
           state.albums.unshift(alb);
           state.activeAlbumId = alb.id;
         }
-        callGasAction(state.editingAlbumId ? 'updateAlbum' : 'createAlbum', alb, 1, false).catch(()=>{});
         state.editingAlbumId = null;
         $('albumForm').reset();
         state.stagedPhotos = [];
@@ -3146,6 +4439,21 @@
         state.osSection = 'albums';
         saveAllLocal();
         renderAdminView();
+
+        unmarkDeletedTombstone(String(alb.id));
+        if (isGasEndpointReady()) {
+          syncApiStatusIndicators('🔄 กำลังซิงค์อัลบั้มขึ้น Cloud...', false);
+          try {
+            await pushAlbumToCloud(alb, isUpdate);
+            delete alb.needsCloudSync;
+            saveAllLocal();
+            syncApiStatusIndicators(`● บันทึกและซิงค์อัลบั้ม "${alb.title}" ขึ้น Cloud เรียบร้อยแล้ว ✓`, false);
+          } catch (_) {
+            syncApiStatusIndicators(`⚠ บันทึก "${alb.title}" ในเครื่องแล้ว — รอซิงค์ขึ้น Cloud เมื่อเชื่อมต่อสำเร็จ`, true);
+          }
+        } else {
+          syncApiStatusIndicators('⚠ ยังไม่ได้ตั้งค่า Web App URL — อัลบั้มถูกบันทึกเฉพาะในเครื่องนี้', true);
+        }
       });
 
       // Proofing Modal
@@ -3730,16 +5038,7 @@
         const blob = await exportIgStoryBlob();
         if (!blob) return;
         const fname = `${(alb ? alb.title : 'Story').replace(/\s+/g, '_')}_IG_Story_9x16.png`;
-        try {
-          const file = new File([blob], fname, { type: 'image/png' });
-          if (navigator.canShare && navigator.canShare({ files: [file] })) {
-            await navigator.share({ files: [file], title: alb ? alb.title : 'IG Story' });
-            return;
-          }
-        } catch (err) {
-          if (err && err.name === 'AbortError') return;
-        }
-        triggerDownload(blob, fname);
+        await triggerDownload(blob, fname);
         $('shareIgStoryBtn').textContent = 'เตรียมไฟล์ภาพ 9:16 สำเร็จ ✓';
         setTimeout(() => { $('shareIgStoryBtn').textContent = 'แชร์ลง IG Story / บันทึกรูปเข้ามือถือ'; }, 1800);
       });
@@ -3882,7 +5181,7 @@
         try {
           state.liteMode = localStorage.getItem(LITE_MODE_STORAGE) === '1';
           const savedGas = localStorage.getItem(GAS_URL_STORAGE);
-          if (savedGas) state.gasUrl = savedGas;
+          if (savedGas && isValidHttpGasUrl(savedGas)) state.gasUrl = savedGas;
           state.adminPassword = localStorage.getItem(ADMIN_PASS_STORAGE) || '';
           const savedAuth = localStorage.getItem(AUTH_USER_STORAGE) || sessionStorage.getItem(AUTH_USER_STORAGE);
           if (savedAuth) state.currentUser = JSON.parse(savedAuth);
@@ -3894,54 +5193,168 @@
           if (savedBio) Object.assign(state.studioBio, savedBio);
           const savedInbox = JSON.parse(localStorage.getItem(PROOFING_INBOX_STORAGE) || '[]');
           if (Array.isArray(savedInbox)) state.proofingSubmissions = savedInbox;
-          const savedAlbums = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-          if (Array.isArray(savedAlbums)) state.albums = savedAlbums.map(normalizeAlbum).filter(Boolean);
+          state.albums = recoverAnyLocalAlbums();
         } catch (_) {}
 
-        const reqAlbum = new URLSearchParams(window.location.search).get('album');
-        if (reqAlbum) state.clientRequestedAlbumId = reqAlbum;
+        const parseRawUntruncatedAlbum = (searchStr) => {
+          const m = String(searchStr || '').match(/[?&]album=([^#]*)/i);
+          if (!m) return '';
+          const cut = m[1].split(/&(id|fid|cid|gas|admin|openExternalBrowser|_ts)=/i)[0];
+          try { return decodeURIComponent(cut.replace(/\+/g, ' ')); } catch (_) { return cut; }
+        };
+
+        const readInitialUrlRequest = async () => {
+          const sp = new URLSearchParams(window.location.search);
+          const rawHash = decodeURIComponent(String(window.location.hash || '').replace(/^#/, '')).trim();
+          const req = {
+            id: (sp.get('id') || '').trim(),
+            album: (sp.get('album') || '').trim(),
+            fid: (sp.get('fid') || '').trim(),
+            cid: (sp.get('cid') || '').trim(),
+            gas: (sp.get('gas') || '').trim(),
+            admin: (sp.get('admin') || '').trim(),
+            hashId: rawHash,
+            rawAlbumUntruncated: parseRawUntruncatedAlbum(window.location.search),
+            hasAlbumTarget: false
+          };
+
+          // Crucial fix for Google Apps Script HtmlService: window.location.search is empty inside the GAS iframe!
+          if (!req.id && !req.album && !req.fid && window.google && window.google.script && window.google.script.url && typeof window.google.script.url.getLocation === 'function') {
+            await new Promise((resolve) => {
+              let done = false;
+              const t = setTimeout(() => { if (!done) { done = true; resolve(); } }, 1800);
+              try {
+                window.google.script.url.getLocation((loc) => {
+                  if (done) return;
+                  done = true;
+                  clearTimeout(t);
+                  if (loc && loc.parameter) {
+                    req.id = String(loc.parameter.id || req.id || '').trim();
+                    req.album = String(loc.parameter.album || req.album || '').trim();
+                    req.fid = String(loc.parameter.fid || req.fid || '').trim();
+                    req.cid = String(loc.parameter.cid || req.cid || '').trim();
+                    req.gas = String(loc.parameter.gas || req.gas || '').trim();
+                    req.admin = String(loc.parameter.admin || req.admin || '').trim();
+                  }
+                  if (loc && loc.hash && !req.hashId) {
+                    req.hashId = decodeURIComponent(String(loc.hash).replace(/^#/, '')).trim();
+                  }
+                  resolve();
+                });
+              } catch (_) {
+                clearTimeout(t);
+                resolve();
+              }
+            });
+          }
+
+          req.hasAlbumTarget = Boolean(req.id || req.album || req.fid || /^alb-/i.test(req.hashId));
+          return req;
+        };
+
+        const urlReq = await readInitialUrlRequest();
+        state.clientUrlRequest = urlReq;
+        if (urlReq.gas && isValidHttpGasUrl(urlReq.gas)) {
+          state.gasUrl = urlReq.gas;
+          saveAllLocal();
+        }
+        if (urlReq.hasAlbumTarget) {
+          state.clientRequestedAlbumId = urlReq.id || urlReq.album || urlReq.hashId || urlReq.fid;
+          state.sampleDemoAlbum = null;
+        } else if (urlReq.admin === '1') {
+          state.activeView = 'admin';
+        }
 
         const applyAlbumSelection = () => {
-          if (state.clientRequestedAlbumId) {
-            const slug = state.clientRequestedAlbumId.toLowerCase().replace(/\s+/g, '-');
-            const m = state.albums.find(a => a.title.toLowerCase().replace(/\s+/g, '-') === slug || a.id === state.clientRequestedAlbumId);
-            if (m) state.clientLockedAlbum = m;
-          } else if (state.albums.length && !state.activeAlbumId) {
+          if (urlReq.hasAlbumTarget) {
+            const matched = findMatchingClientAlbum(state.albums, urlReq);
+            if (matched) {
+              state.clientLockedAlbum = matched;
+            }
+          } else if (state.albums.length && (!state.activeAlbumId || !state.albums.some(a => a.id === state.activeAlbumId))) {
             state.activeAlbumId = state.albums[0].id;
           }
         };
 
-        // Instant Stale-While-Revalidate Paint (0ms wait if cached in localStorage!)
+        // Instant Stale-While-Revalidate Paint (never showing wrong album or Sample Demo on client links!)
+        initInAppBrowserBanner();
         applyAlbumSelection();
-        state.isInitialLoading = state.albums.length === 0;
+        state.isInitialLoading = (((state.albums.length === 0) || (urlReq.hasAlbumTarget && !state.clientLockedAlbum)) && isGasEndpointReady() && state.activeView === 'gallery');
         renderApp();
 
-        // Non-blocking background user list sync (never delays Gallery photos!)
-        callGasAction('getUsers', {}, 0, false, 9000).then((uVal) => {
-          if (uVal && Array.isArray(uVal.users) && uVal.users.length) {
-            state.users = uVal.users;
-            saveAllLocal();
-            if (state.activeView === 'admin') renderAdminView();
-          }
-        }).catch(() => {});
+        if (isGasEndpointReady()) {
+          await syncCloudAdminData({ forceFresh: true, silent: true, skipRender: true });
+          applyAlbumSelection();
 
-        try {
-          const albVal = await callGasAction('getAlbums', {}, 0, true, state.albums.length ? 12000 : 4800);
-          if (albVal && Array.isArray(albVal.albums || albVal.data)) {
-            const arr = albVal.albums || albVal.data;
-            if (arr.length) {
-              const prevCount = state.albums.length;
-              state.albums = arr.map(normalizeAlbum).filter(Boolean);
-              applyAlbumSelection();
-              saveAllLocal();
-              if (prevCount === 0 || state.activeView === 'admin') renderApp();
+          // Direct Folder Verification & Fallback for Client Share Links
+          if (urlReq.hasAlbumTarget) {
+            if (!state.clientLockedAlbum && urlReq.fid) {
+              try {
+                const directPhotos = await fetchFolderPhotos(urlReq.fid);
+                if (directPhotos.length > 0) {
+                  const prettyTitle = (urlReq.rawAlbumUntruncated || urlReq.album || 'CLIENT GALLERY').replace(/-/g, ' ').trim();
+                  state.clientLockedAlbum = normalizeAlbum({
+                    id: urlReq.id || ('alb-' + urlReq.fid.slice(0, 10)),
+                    title: prettyTitle,
+                    folderId: urlReq.fid,
+                    coverDriveId: urlReq.cid || (directPhotos[0] && directPhotos[0].driveId) || '',
+                    photos: directPhotos
+                  });
+                }
+              } catch (_) {}
+            } else if (state.clientLockedAlbum) {
+              const targetFid = urlReq.fid || state.clientLockedAlbum.folderId;
+              if (targetFid) {
+                if (!state.clientLockedAlbum.photos || state.clientLockedAlbum.photos.length === 0) {
+                  try {
+                    const hydrated = await fetchFolderPhotos(targetFid);
+                    if (hydrated.length > 0) {
+                      state.clientLockedAlbum.photos = hydrated;
+                      saveAllLocal();
+                    }
+                  } catch (_) {}
+                } else {
+                  // Background folder integrity check: ensures displayed photos strictly match this album's Drive folder!
+                  fetchFolderPhotos(targetFid).then((freshPhotos) => {
+                    if (!freshPhotos.length || !state.clientLockedAlbum) return;
+                    const cur = state.clientLockedAlbum.photos || [];
+                    const mismatch = cur.length !== freshPhotos.length || (cur[0] && freshPhotos[0] && cur[0].driveId !== freshPhotos[0].driveId);
+                    if (mismatch) {
+                      state.clientLockedAlbum.photos = freshPhotos;
+                      if (!state.clientLockedAlbum.coverDriveId || !freshPhotos.some(p => p.driveId === state.clientLockedAlbum.coverDriveId)) {
+                        state.clientLockedAlbum.coverDriveId = freshPhotos[0].driveId;
+                      }
+                      saveAllLocal();
+                      renderGalleryView();
+                    }
+                  }).catch(() => {});
+                }
+              }
             }
           }
-        } catch (_) {}
+        } else {
+          syncApiStatusIndicators('⚠ ยังไม่ได้ตั้งค่า Web App URL — ข้อมูลแสดงเฉพาะที่อยู่ในเครื่องนี้', true);
+        }
 
-        if (state.albums.length === 0 && !state.clientLockedAlbum) state.sampleDemoAlbum = buildSampleDemoAlbum();
+        if (urlReq.hasAlbumTarget && !state.clientLockedAlbum && $('galleryNotFoundDetail')) {
+          const askedName = (urlReq.rawAlbumUntruncated || urlReq.album || urlReq.id || '').replace(/-/g, ' ');
+          $('galleryNotFoundDetail').textContent = askedName
+            ? `ไม่พบอัลบั้ม "${askedName}" บนฐานข้อมูล Cloud — แนะนำให้ผู้ดูแลกดปุ่ม "🔄 ซิงค์ข้อมูล" บนเครื่องที่สร้างอัลบั้ม แล้วคัดลอกลิงก์ส่งใหม่อีกครั้ง`
+            : 'กรุณาตรวจสอบลิงก์จากช่างภาพอีกครั้ง หรือให้ผู้ดูแลระบบกดซิงค์อัลบั้มขึ้น Cloud';
+        }
+
+        if (state.albums.length === 0 && !isClientSingleAlbumRequest()) state.sampleDemoAlbum = buildSampleDemoAlbum();
         state.isInitialLoading = false;
         renderApp();
+
+        // Auto re-sync when returning to the mobile browser tab in Admin view
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden && state.activeView === 'admin' && isGasEndpointReady()) {
+            if (!state._lastCloudSyncAt || Date.now() - state._lastCloudSyncAt > 15000) {
+              syncCloudAdminData({ forceFresh: true, silent: true });
+            }
+          }
+        });
       }
 
       bootstrap();
