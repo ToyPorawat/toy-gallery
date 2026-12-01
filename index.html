@@ -1768,11 +1768,58 @@
         };
       }
 
+      const COVER_OVERRIDES_STORAGE = 'toygallery2000s_cover_overrides_v1';
+
+      function getCoverOverridesMap() {
+        try {
+          return JSON.parse(localStorage.getItem(COVER_OVERRIDES_STORAGE) || '{}') || {};
+        } catch (_) { return {}; }
+      }
+
+      function saveCoverOverride(albumId, coverDriveId, extraMeta) {
+        if (!albumId || !coverDriveId) return;
+        try {
+          const map = getCoverOverridesMap();
+          map[String(albumId)] = Object.assign({}, map[String(albumId)] || {}, extraMeta || {}, {
+            coverDriveId: String(coverDriveId),
+            updatedAt: Date.now()
+          });
+          localStorage.setItem(COVER_OVERRIDES_STORAGE, JSON.stringify(map));
+        } catch (_) {}
+      }
+
+      function packDescriptionWithMeta(cleanDesc, album) {
+        const base = String(cleanDesc || '').replace(/\s*\[\[tgmeta:[A-Za-z0-9+/=_-]+\]\]\s*$/g, '').trim();
+        try {
+          const d = state.cardDesign || {};
+          const meta = {
+            c: album.coverDriveId || '',
+            coverDriveId: album.coverDriveId || '',
+            cs: album.coverStyle || 'default',
+            gl: album.gridLayout || 'default',
+            dm: album.dateMeta || '',
+            th: album.theme || 'default',
+            ph: album.pinHash || '',
+            exp: album.expiresAt || '',
+            ql: Number(album.selectionLimit) || 0,
+            cb: album.createdBy || 'admin',
+            ts: album.updatedAt || Date.now(),
+            s: [d.layout, d.cols, d.frame, d.corner, 1, d.bw ? 1 : 0, d.watermark ? 1 : 0, d.caption ? 1 : 0, d.enFont, d.defaultTheme, d.coverStyle]
+          };
+          const bytes = new TextEncoder().encode(JSON.stringify(meta));
+          let bin = '';
+          bytes.forEach(b => { bin += String.fromCharCode(b); });
+          const b64 = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+          return (base ? base + ' ' : '') + '[[tgmeta:' + b64 + ']]';
+        } catch (_) { return base; }
+      }
+
       function decodeTgMeta(descStr) {
         const m = String(descStr || '').match(/\[\[tgmeta:([A-Za-z0-9+/=_-]+)\]\]/);
         if (!m) return {};
         try {
-          const b64 = m[1].replace(/-/g, '+').replace(/_/g, '/');
+          let b64 = m[1].replace(/-/g, '+').replace(/_/g, '/');
+          while (b64.length % 4) b64 += '=';
           const bin = atob(b64);
           const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
           return JSON.parse(new TextDecoder().decode(bytes)) || {};
@@ -1799,7 +1846,7 @@
         if (!raw || typeof raw !== 'object') return null;
         if (raw.album && typeof raw.album === 'object') raw = Object.assign({}, raw, raw.album);
 
-        const meta = decodeTgMeta(raw.description);
+        const meta = decodeTgMeta(raw.description || raw.subtitle || '');
         let rawPhotos = raw.photos || raw.files || raw.images || raw.photoList || [];
         if (typeof rawPhotos === 'string') {
           try { rawPhotos = JSON.parse(rawPhotos); } catch (_) { rawPhotos = []; }
@@ -1809,30 +1856,41 @@
         const rawFolder = String(raw.folderId || meta.folderId || raw.driveFolderId || raw.folder_id || raw.folderUrl || raw.driveFolderUrl || raw.driveUrl || '').trim();
         const folderId = extractDriveId(rawFolder) || (/^[a-zA-Z0-9_-]{15,}$/.test(rawFolder) ? rawFolder : '');
 
-        const rawCover = String(raw.coverDriveId || meta.coverDriveId || raw.coverId || raw.coverFileId || raw.coverUrl || raw.cover || '').trim();
-        const coverDriveId = extractDriveId(rawCover) || rawCover;
+        const albId = String(raw.id || raw.albumId || ('alb-' + (folderId ? folderId.slice(0, 10) : Date.now().toString(36))));
+        const localOverride = getCoverOverridesMap()[albId];
 
-        const covStyle = raw.coverStyle || meta.coverStyle;
-        const gLayout = raw.gridLayout || meta.gridLayout;
-        const thm = raw.theme || meta.theme;
+        const rawCoverFromPayload = String(raw.coverDriveId || meta.c || meta.coverDriveId || raw.coverId || raw.coverFileId || raw.coverUrl || raw.cover || '').trim();
+        const payloadCoverId = extractDriveId(rawCoverFromPayload) || rawCoverFromPayload;
+        const payloadTs = Number(raw.updatedAt || meta.ts || 0);
+
+        // If local cover override is newer than cloud payload (or cloud didn't store coverDriveId), preserve local cover!
+        const useOverride = localOverride && localOverride.coverDriveId && (!payloadCoverId || (localOverride.updatedAt && localOverride.updatedAt >= payloadTs));
+        const coverDriveId = useOverride ? localOverride.coverDriveId : payloadCoverId;
+
+        const covStyle = (useOverride && localOverride.coverStyle) || raw.coverStyle || meta.cs || meta.coverStyle;
+        const gLayout = (useOverride && localOverride.gridLayout) || raw.gridLayout || meta.gl || meta.gridLayout;
+        const thm = (useOverride && localOverride.theme) || raw.theme || meta.th || meta.theme;
 
         const titleStr = String(raw.title || raw.name || raw.albumTitle || raw.albumName || '').trim();
         if (!titleStr && !folderId && !rawList.length) return null;
 
+        const selLimRaw = raw.selectionLimit != null ? raw.selectionLimit : (meta.ql != null ? meta.ql : meta.selectionLimit);
+
         return {
-          id: String(raw.id || raw.albumId || ('alb-' + (folderId ? folderId.slice(0, 10) : Date.now().toString(36)))),
+          id: albId,
           title: titleStr || 'Album',
           description: String(raw.description || '').replace(/\s*\[\[tgmeta:[A-Za-z0-9+/=_-]+\]\]\s*$/g, '').trim(),
-          dateMeta: String(raw.dateMeta || meta.dateMeta || '').trim(),
+          dateMeta: String(raw.dateMeta || meta.dm || meta.dateMeta || '').trim(),
           coverStyle: VALID_COVER_STYLES.includes(covStyle) ? covStyle : 'default',
           gridLayout: VALID_LAYOUT_KEYS.includes(gLayout) ? gLayout : 'default',
           theme: VALID_THEME_KEYS.includes(thm) ? thm : 'default',
           coverDriveId,
-          pinHash: String(raw.pinHash || meta.pinHash || '').trim(),
-          expiresAt: String(raw.expiresAt || meta.expiresAt || '').trim(),
-          selectionLimit: Math.max(0, Number(raw.selectionLimit != null ? raw.selectionLimit : meta.selectionLimit) || 0),
+          pinHash: String(raw.pinHash || meta.ph || meta.pinHash || '').trim(),
+          expiresAt: String(raw.expiresAt || meta.exp || meta.expiresAt || '').trim(),
+          selectionLimit: Math.max(0, Number(selLimRaw) || 0),
           folderId,
-          createdBy: String(raw.createdBy || meta.createdBy || 'admin'),
+          createdBy: String(raw.createdBy || meta.cb || meta.createdBy || 'admin'),
+          updatedAt: Math.max(payloadTs, (localOverride && localOverride.updatedAt) || 0),
           isSampleDemo: Boolean(raw.isSampleDemo),
           photos: rawList.map((p, i) => normalizePhoto(p, i)).filter(Boolean)
         };
@@ -3323,9 +3381,16 @@
         }
       }
 
-      // True Two-Way Non-Destructive Merge: NEVER wipes local albums/users when Cloud is empty!
+      // True Two-Way Non-Destructive Merge: Preserves newer local cover/settings & NEVER wipes local albums!
       function mergeByKeyPreferCloud(cloudArr, localArr, keyFn) {
         const tombstones = getDeletedTombstones();
+        const localMap = new Map();
+        (localArr || []).forEach((loc) => {
+          if (!loc || loc.isSampleDemo) return;
+          const k = keyFn(loc);
+          if (k) localMap.set(k, loc);
+        });
+        const overrides = getCoverOverridesMap();
         const out = [];
         const seen = new Set();
         (cloudArr || []).forEach((item) => {
@@ -3333,6 +3398,18 @@
           const k = keyFn(item);
           if (!k || seen.has(k) || tombstones.has(k)) return;
           seen.add(k);
+          const loc = localMap.get(k);
+          const ov = overrides[k];
+          if (ov && ov.coverDriveId && (!item.updatedAt || (ov.updatedAt && ov.updatedAt >= item.updatedAt))) {
+            item.coverDriveId = ov.coverDriveId;
+            if (ov.coverStyle) item.coverStyle = ov.coverStyle;
+            if (ov.gridLayout) item.gridLayout = ov.gridLayout;
+            if (ov.theme) item.theme = ov.theme;
+            item.updatedAt = Math.max(Number(item.updatedAt || 0), Number(ov.updatedAt || 0));
+          } else if (loc && loc.coverDriveId && (loc.needsCloudSync || !item.coverDriveId || (loc.updatedAt && (!item.updatedAt || loc.updatedAt >= item.updatedAt)))) {
+            item.coverDriveId = loc.coverDriveId;
+            if (loc.needsCloudSync) item.needsCloudSync = true;
+          }
           out.push(item);
         });
         (localArr || []).forEach((loc) => {
@@ -3347,6 +3424,11 @@
 
       async function pushAlbumToCloud(alb, isUpdate) {
         const slim = slimAlbumForCloud(alb);
+        slim.description = packDescriptionWithMeta(alb.description || '', alb);
+        slim.coverDriveId = alb.coverDriveId || '';
+        slim.coverId = alb.coverDriveId || '';
+        slim.coverFileId = alb.coverDriveId || '';
+        slim.updatedAt = alb.updatedAt || Date.now();
         const payload = Object.assign({ album: slim }, slim);
         return await callGasAction(isUpdate ? 'updateAlbum' : 'createAlbum', payload, 2, true, 24000);
       }
@@ -3662,7 +3744,31 @@
           bg.className = 'staged-cover-badge';
           bg.textContent = ph.driveId === cov ? 'หน้าปก ★' : 'ตั้งเป็นปก';
           d.appendChild(im); d.appendChild(bg);
-          d.addEventListener('click', () => { state.stagedCoverDriveId = ph.driveId; $('albumCoverInput').value = ph.driveId; renderAdminView(); });
+          d.addEventListener('click', () => {
+            state.stagedCoverDriveId = ph.driveId;
+            $('albumCoverInput').value = ph.driveId;
+            if (state.editingAlbumId) {
+              saveCoverOverride(state.editingAlbumId, ph.driveId, {
+                coverStyle: $('albumCoverStyleSelect').value,
+                gridLayout: $('albumGridLayoutSelect').value,
+                theme: state.stagedTheme
+              });
+              const targetAlb = state.albums.find(a => a.id === state.editingAlbumId);
+              if (targetAlb) {
+                targetAlb.coverDriveId = ph.driveId;
+                targetAlb.updatedAt = Date.now();
+                targetAlb.needsCloudSync = true;
+                saveAllLocal();
+                if (isGasEndpointReady()) {
+                  pushAlbumToCloud(targetAlb, true).then(() => {
+                    delete targetAlb.needsCloudSync;
+                    saveAllLocal();
+                  }).catch(() => {});
+                }
+              }
+            }
+            renderAdminView();
+          });
           $('stagedPhotosStrip').appendChild(d);
         });
 
@@ -4627,10 +4733,12 @@
         const rawPin = $('albumPinInput').value.trim();
         const existing = state.editingAlbumId ? state.albums.find(x => x.id === state.editingAlbumId) : null;
         const pinHash = rawPin ? await sha256Hex(rawPin) : (existing ? existing.pinHash : '');
-        const covId = extractDriveId($('albumCoverInput').value) || state.stagedCoverDriveId || (state.stagedPhotos[0] && state.stagedPhotos[0].driveId) || '';
+        const rawCovVal = $('albumCoverInput').value.trim();
+        const covId = extractDriveId(rawCovVal) || state.stagedCoverDriveId || rawCovVal || (state.stagedPhotos[0] && state.stagedPhotos[0].driveId) || '';
+        const nowTs = Date.now();
 
         const alb = {
-          id: state.editingAlbumId || ('alb-' + Date.now().toString(36)),
+          id: state.editingAlbumId || ('alb-' + nowTs.toString(36)),
           title,
           dateMeta: $('albumDateMetaInput').value.trim(),
           description: $('albumDescInput').value.trim(),
@@ -4643,8 +4751,16 @@
           selectionLimit: Math.max(0, Number($('albumQuotaInput').value) || 0),
           folderId: fid,
           createdBy: existing ? existing.createdBy : (state.currentUser ? state.currentUser.username : 'admin'),
+          updatedAt: nowTs,
           photos: state.stagedPhotos.slice()
         };
+        if (covId) {
+          saveCoverOverride(alb.id, covId, {
+            coverStyle: alb.coverStyle,
+            gridLayout: alb.gridLayout,
+            theme: alb.theme
+          });
+        }
 
         const isUpdate = Boolean(state.editingAlbumId);
         alb.needsCloudSync = true;
