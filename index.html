@@ -830,7 +830,7 @@
                   </div>
                   <div class="field"><label for="albumCoverInput">ลิงก์/ID รูปหน้าปก (หรือคลิกรูปด้านล่าง)</label><input id="albumCoverInput" type="text" class="input" placeholder="เว้นว่างเพื่อใช้รูปแรก"></div>
                   <div class="admin-form-grid-3">
-                    <div class="field"><label for="albumPinInput">PIN ลูกค้า</label><input id="albumPinInput" type="password" class="input" placeholder="ไม่ล็อก"></div>
+                    <div class="field"><label for="albumPinInput">PIN ลูกค้า (เว้นว่าง=ไม่ล็อก)</label><input id="albumPinInput" type="text" inputmode="numeric" autocomplete="off" data-lpignore="true" data-1p-ignore="true" class="input" placeholder="เว้นว่างเพื่อไม่ล็อก"></div>
                     <div class="field"><label for="albumExpiryInput">วันหมดอายุ</label><input id="albumExpiryInput" type="date" class="input"></div>
                     <div class="field"><label for="albumQuotaInput">โควต้าคัดรูป</label><input id="albumQuotaInput" type="number" min="0" class="input" placeholder="0=ไม่จำกัด"></div>
                   </div>
@@ -1792,6 +1792,7 @@
         const base = String(cleanDesc || '').replace(/\s*\[\[tgmeta:[A-Za-z0-9+/=_-]+\]\]\s*$/g, '').trim();
         try {
           const d = state.cardDesign || {};
+          const hasExplicitPin = Boolean(album.pinEnabled && album.pinHash);
           const meta = {
             c: album.coverDriveId || '',
             coverDriveId: album.coverDriveId || '',
@@ -1799,7 +1800,8 @@
             gl: album.gridLayout || 'default',
             dm: album.dateMeta || '',
             th: album.theme || 'default',
-            ph: album.pinHash || '',
+            ph: hasExplicitPin ? String(album.pinHash) : '',
+            pe: hasExplicitPin ? 1 : 0,
             exp: album.expiresAt || '',
             ql: Number(album.selectionLimit) || 0,
             cb: album.createdBy || 'admin',
@@ -1876,6 +1878,9 @@
 
         const selLimRaw = raw.selectionLimit != null ? raw.selectionLimit : (meta.ql != null ? meta.ql : meta.selectionLimit);
 
+        const hasExplicitPin = Boolean(raw.pinEnabled === true || meta.pe === 1);
+        const resolvedPinHash = hasExplicitPin ? String(raw.pinHash || meta.ph || '').trim() : '';
+
         return {
           id: albId,
           title: titleStr || 'Album',
@@ -1885,7 +1890,8 @@
           gridLayout: VALID_LAYOUT_KEYS.includes(gLayout) ? gLayout : 'default',
           theme: VALID_THEME_KEYS.includes(thm) ? thm : 'default',
           coverDriveId,
-          pinHash: String(raw.pinHash || meta.ph || meta.pinHash || '').trim(),
+          pinHash: resolvedPinHash,
+          pinEnabled: Boolean(resolvedPinHash),
           expiresAt: String(raw.expiresAt || meta.exp || meta.expiresAt || '').trim(),
           selectionLimit: Math.max(0, Number(selLimRaw) || 0),
           folderId,
@@ -4732,7 +4738,8 @@
         }
         const rawPin = $('albumPinInput').value.trim();
         const existing = state.editingAlbumId ? state.albums.find(x => x.id === state.editingAlbumId) : null;
-        const pinHash = rawPin ? await sha256Hex(rawPin) : (existing ? existing.pinHash : '');
+        const pinHash = rawPin ? await sha256Hex(rawPin) : '';
+        const pinEnabled = Boolean(rawPin && pinHash);
         const rawCovVal = $('albumCoverInput').value.trim();
         const covId = extractDriveId(rawCovVal) || state.stagedCoverDriveId || rawCovVal || (state.stagedPhotos[0] && state.stagedPhotos[0].driveId) || '';
         const nowTs = Date.now();
@@ -4747,6 +4754,7 @@
           theme: state.stagedTheme,
           coverDriveId: covId,
           pinHash,
+          pinEnabled,
           expiresAt: $('albumExpiryInput').value,
           selectionLimit: Math.max(0, Number($('albumQuotaInput').value) || 0),
           folderId: fid,
