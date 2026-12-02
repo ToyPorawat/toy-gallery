@@ -1092,11 +1092,17 @@
               </div>
             </div>
             <div class="field" style="margin-bottom:0;">
-              <label>สไตล์อาร์ตเวิร์กป้าย</label>
-              <div class="seg-pill-bar" style="width:100%;">
-                <button type="button" class="seg-pill-btn active" data-standee-style="ivory-arch" style="flex:1;">Fine-Art Arch</button>
-                <button type="button" class="seg-pill-btn" data-standee-style="minimal-white" style="flex:1;">Minimal</button>
-                <button type="button" class="seg-pill-btn" data-standee-style="dark-luxury" style="flex:1;">Luxury Dark</button>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px;">
+                <label style="margin-bottom:0;">เทมเพลตอาร์ตเวิร์กป้ายตั้งโต๊ะ (6 สไตล์)</label>
+                <button type="button" id="cycleStandeePhotoBtn" class="btn btn-secondary" style="padding:4px 10px;font-size:11.5px;border-radius:999px;">สลับรูปบนป้าย ↻</button>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;">
+                <button type="button" class="theme-pick-btn active" data-standee-style="ivory-arch"><span class="seg-swatch-dot" style="background:#efe5d5"></span><span>1. Fine-Art Arch</span></button>
+                <button type="button" class="theme-pick-btn" data-standee-style="magazine-cover"><span class="seg-swatch-dot" style="background:#ffffff"></span><span>2. Editorial Mag</span></button>
+                <button type="button" class="theme-pick-btn" data-standee-style="polaroid-film"><span class="seg-swatch-dot" style="background:#f3efe9"></span><span>3. Polaroid Card</span></button>
+                <button type="button" class="theme-pick-btn" data-standee-style="botanical-sage"><span class="seg-swatch-dot" style="background:#d7e3d4"></span><span>4. Botanical Sage</span></button>
+                <button type="button" class="theme-pick-btn" data-standee-style="blush-oval"><span class="seg-swatch-dot" style="background:#f2dce1"></span><span>5. Romance Oval</span></button>
+                <button type="button" class="theme-pick-btn" data-standee-style="dark-luxury"><span class="seg-swatch-dot" style="background:#141418"></span><span>6. Luxury Gold</span></button>
               </div>
             </div>
             <div class="field" style="margin-bottom:0;">
@@ -2266,6 +2272,16 @@
         return alb ? String(alb.folderId || alb.id || 'default') : 'default';
       }
 
+      const GRID_THUMB_PX = 800;
+
+      function resizeThumbUrlToPx(url, px) {
+        if (!url) return '';
+        const str = String(url).trim();
+        if (str.includes('/uc?') || str.includes('/file/d/')) return '';
+        const n = Number(px) || TARGET_THUMB_PX;
+        return str.replace(/=s\d+\b/g, '=s' + n).replace(/=w\d+(-h\d+)?\b/g, '=w' + n).replace(/sz=w\d+\b/g, 'sz=w' + n);
+      }
+
       function buildDirectCdnCandidates(photo, sizePx) {
         if (!photo) return [];
         if (photo.isDemoDataUrl && photo.thumbUrl) return [photo.thumbUrl];
@@ -2273,15 +2289,15 @@
         if (!fid || /^demo-/i.test(fid)) return [];
         const px = Number(sizePx) || TARGET_THUMB_PX;
         const urls = [];
-        // Priority 1: Cloudflare Image Proxy / Edge Worker URL (if configured — caches at Edge & adds CORS headers)
+        // Priority 1: Cloudflare Image Proxy / Edge Worker URL (caches w800 for grid & w2048 for full view at Edge!)
         if (state.cfProxyUrl && isValidHttpGasUrl(state.cfProxyUrl)) {
           const cfBase = state.cfProxyUrl.trim();
           const sep = cfBase.includes('?') ? '&' : '?';
           urls.push(`${cfBase}${sep}id=${encodeURIComponent(fid)}&sz=w${px}`);
         }
-        // Priority 2: Direct Google CDN thumbnailLink (=s2048 from Drive API v3)
+        // Priority 2: Direct Google CDN thumbnailLink (=s800 for grid / =s2048 for full view)
         if (/^https?:\/\//i.test(photo.thumbUrl || '') && !photo.thumbUrl.includes('zPythonSafez')) {
-          const opt = optimizeThumbUrl(photo.thumbUrl);
+          const opt = resizeThumbUrlToPx(photo.thumbUrl, px);
           if (opt && !urls.includes(opt)) urls.push(opt);
         }
         return urls;
@@ -2407,7 +2423,7 @@
               fn();
             }
           });
-        }, { rootMargin: '640px 0px' });
+        }, { rootMargin: '1400px 0px' });
         return viewportImgObserver;
       }
 
@@ -2415,11 +2431,13 @@
         if (!imgEl || !imgEl.isConnected) return true;
         const r = imgEl.getBoundingClientRect();
         const vh = window.innerHeight || 800;
-        return (r.bottom < -900) || (r.top > vh + 1100);
+        return (r.bottom < -1200) || (r.top > vh + 1600);
       }
 
-      function attachSmartImage(imgEl, photo, loadingEl, highPriority) {
+      function attachSmartImage(imgEl, photo, loadingEl, highPriority, customPx) {
         if (!imgEl || !photo) return;
+        const reqPx = Number(customPx) || (highPriority === 'full2048' ? TARGET_THUMB_PX : GRID_THUMB_PX);
+        const cacheKey = photo.driveId + ':' + reqPx;
         imgEl.alt = photo.name || 'Photo';
         imgEl.decoding = 'async';
         imgEl.referrerPolicy = 'no-referrer';
@@ -2437,21 +2455,36 @@
           imgEl.src = photo.thumbUrl;
           return;
         }
-        if (cdnFastPathState.resolvedCdnUrlCache.has(photo.driveId)) {
-          const knownCdnUrl = cdnFastPathState.resolvedCdnUrlCache.get(photo.driveId);
+        if (cdnFastPathState.resolvedCdnUrlCache.has(cacheKey)) {
+          const knownCdnUrl = cdnFastPathState.resolvedCdnUrlCache.get(cacheKey);
           imgEl.onload = done;
           imgEl.onerror = () => {
             imgEl.onerror = null;
-            cdnFastPathState.resolvedCdnUrlCache.delete(photo.driveId);
+            cdnFastPathState.resolvedCdnUrlCache.delete(cacheKey);
             startLoad();
           };
           imgEl.src = knownCdnUrl;
           return;
         }
 
+        // Progressive 0ms preview: if opening 2048px view and 800px grid thumb is already cached, paint 800px immediately while 2048px loads!
+        const fastPreview800 = reqPx > GRID_THUMB_PX ? cdnFastPathState.resolvedCdnUrlCache.get(photo.driveId + ':' + GRID_THUMB_PX) : '';
+        if (fastPreview800) {
+          imgEl.src = fastPreview800;
+          done();
+        }
+
         const albumKey = getActiveAlbumCdnKey();
 
         const runGasFallback = async () => {
+          const idbBlob = await getIdbThumbBlob(photo.driveId);
+          if (idbBlob) {
+            const localUrl = URL.createObjectURL(idbBlob);
+            rememberThumbInRam(photo.driveId, localUrl);
+            imgEl.onload = done;
+            imgEl.src = localUrl;
+            return;
+          }
           const skipFn = highPriority ? null : () => isImgFarOffscreen(imgEl);
           const u = await resolveFastThumbUrl(photo, Boolean(highPriority), skipFn);
           if (u) {
@@ -2460,33 +2493,29 @@
           } else if (skipFn && skipFn()) {
             const obs = getViewportImgObserver();
             if (obs && imgEl.isConnected) { imgEl._startFastLoad = startLoad; obs.observe(imgEl); }
-          } else if (loadingEl) {
+          } else if (loadingEl && !fastPreview800) {
             loadingEl.textContent = 'แตะเพื่อโหลดใหม่';
             loadingEl.style.cursor = 'pointer';
             loadingEl.onclick = (e) => { e.stopPropagation(); loadingEl.textContent = 'กำลังโหลด...'; startLoad(); };
           }
         };
 
-        const startLoad = async () => {
+        const startLoad = () => {
           if (thumbCache.has(photo.driveId)) {
             imgEl.onload = done;
             imgEl.src = thumbCache.get(photo.driveId);
             return;
           }
-          // Check persistent IndexedDB cache (<10ms local hit if previously saved)
-          const idbBlob = await getIdbThumbBlob(photo.driveId);
-          if (idbBlob) {
-            const localUrl = URL.createObjectURL(idbBlob);
-            thumbCache.set(photo.driveId, localUrl);
-            imgEl.onload = done;
-            imgEl.src = localUrl;
-            return;
-          }
 
-          // Item 1.1: Direct Google CDN Fast-Path (bypasses Code.gs 30-slot limit completely on public folders!)
+          // Synchronous 0ms Cloudflare Edge / Google CDN Fast-Path with 2-Stage Progressive w400 -> w2048 + Off-Main-Thread decode()
           if (!cdnFastPathState.privateFallbackAlbums.has(albumKey)) {
-            const candidates = buildDirectCdnCandidates(photo, TARGET_THUMB_PX);
+            const candidates = buildDirectCdnCandidates(photo, reqPx);
             if (candidates.length > 0) {
+              const preview400Cands = (!fastPreview800 && reqPx >= 1600) ? buildDirectCdnCandidates(photo, 400) : [];
+              if (preview400Cands.length > 0) {
+                imgEl.onload = () => { if (imgEl.naturalWidth > 1) done(); };
+                imgEl.src = preview400Cands[0];
+              }
               let candIdx = 0;
               const tryNextCdn = () => {
                 if (candIdx >= candidates.length) {
@@ -2497,10 +2526,33 @@
                   return;
                 }
                 const targetUrl = candidates[candIdx++];
-                imgEl.onload = () => {
+                if (fastPreview800 || preview400Cands.length > 0) {
+                  const hiImg = new Image();
+                  hiImg.referrerPolicy = 'no-referrer';
+                  hiImg.decoding = 'async';
+                  hiImg.onload = async () => {
+                    if (hiImg.naturalWidth > 1) {
+                      if (typeof hiImg.decode === 'function') {
+                        try { await hiImg.decode(); } catch (_) {}
+                      }
+                      recordCdnSuccess(albumKey, cacheKey, targetUrl);
+                      imgEl.src = targetUrl;
+                      done();
+                    } else {
+                      tryNextCdn();
+                    }
+                  };
+                  hiImg.onerror = tryNextCdn;
+                  hiImg.src = targetUrl;
+                  return;
+                }
+                imgEl.onload = async () => {
                   if (imgEl.naturalWidth > 1) {
                     imgEl.onerror = null;
-                    recordCdnSuccess(albumKey, photo.driveId, targetUrl);
+                    if (typeof imgEl.decode === 'function') {
+                      try { await imgEl.decode(); } catch (_) {}
+                    }
+                    recordCdnSuccess(albumKey, cacheKey, targetUrl);
                     done();
                   } else {
                     tryNextCdn();
@@ -2517,7 +2569,7 @@
           }
 
           // Automatic Code.gs Fallback (Private folders / restricted Drive items)
-          await runGasFallback();
+          runGasFallback();
         };
 
         const obs = !highPriority && getViewportImgObserver();
@@ -2829,18 +2881,137 @@
         return card;
       }
 
+      // Feature #3: 1-Click Cloudflare Edge Cache Pre-Warmer (w400 + w2048 for all album photos)
+      async function warmAlbumEdgeCache(album, btnEl) {
+        if (!album || !Array.isArray(album.photos) || !album.photos.length) return;
+        const photos = album.photos;
+        const total = photos.length;
+        const albumKey = String(album.folderId || album.id || 'default');
+        const origText = btnEl ? btnEl.textContent : '⚡ อุ่นแคช';
+        if (btnEl) btnEl.disabled = true;
+
+        let cursor = 0;
+        let doneCount = 0;
+        const workers = Math.min(8, total);
+
+        const warmOne = (ph, px) => new Promise((resolve) => {
+          if (!ph || ph.isDemoDataUrl) return resolve();
+          const cKey = ph.driveId + ':' + px;
+          if (cdnFastPathState.resolvedCdnUrlCache.has(cKey)) return resolve();
+          const cands = buildDirectCdnCandidates(ph, px);
+          if (!cands.length) return resolve();
+          const im = new Image();
+          im.referrerPolicy = 'no-referrer';
+          im.decoding = 'async';
+          const timer = setTimeout(resolve, 6500);
+          im.onload = () => {
+            clearTimeout(timer);
+            if (im.naturalWidth > 1) recordCdnSuccess(albumKey, cKey, cands[0]);
+            resolve();
+          };
+          im.onerror = () => { clearTimeout(timer); resolve(); };
+          im.src = cands[0];
+        });
+
+        try {
+          await Promise.all(Array.from({ length: workers }, async () => {
+            while (cursor < total) {
+              const ph = photos[cursor++];
+              await Promise.all([warmOne(ph, 400), warmOne(ph, TARGET_THUMB_PX)]);
+              doneCount++;
+              if (btnEl) btnEl.textContent = `⚡ ${doneCount}/${total}...`;
+            }
+          }));
+          if (btnEl) btnEl.textContent = `⚡ อุ่นแคชครบ (${total}) ✓`;
+        } finally {
+          if (btnEl) {
+            setTimeout(() => {
+              btnEl.disabled = false;
+              btnEl.textContent = origText;
+            }, 2400);
+          }
+        }
+      }
+
+      // Feature #4: Velocity-Aware Scroll Prefetching (prefetches next batch before DOM mount)
+      let velocityScrollBound = false;
+      let lastScrollY = 0;
+      let lastScrollTs = 0;
+      const prefetchedBatchIndices = new Set();
+
+      function prefetchUpcomingBatch(startIndex, count) {
+        if (!currentVisPhotos.length || startIndex >= currentVisPhotos.length) return;
+        const end = Math.min(currentVisPhotos.length, startIndex + count);
+        const albumKey = getActiveAlbumCdnKey();
+        if (cdnFastPathState.privateFallbackAlbums.has(albumKey)) return;
+
+        for (let i = startIndex; i < end; i++) {
+          const ph = currentVisPhotos[i];
+          if (!ph || ph.isDemoDataUrl || prefetchedBatchIndices.has(ph.driveId)) continue;
+          prefetchedBatchIndices.add(ph.driveId);
+          const cands400 = buildDirectCdnCandidates(ph, 400);
+          const cands2048 = buildDirectCdnCandidates(ph, TARGET_THUMB_PX);
+          if (cands400.length) {
+            const p400 = new Image();
+            p400.referrerPolicy = 'no-referrer';
+            p400.decoding = 'async';
+            p400.src = cands400[0];
+          }
+          if (cands2048.length) {
+            const p2048 = new Image();
+            p2048.referrerPolicy = 'no-referrer';
+            p2048.decoding = 'async';
+            p2048.onload = () => {
+              if (p2048.naturalWidth > 1) recordCdnSuccess(albumKey, ph.driveId + ':' + TARGET_THUMB_PX, cands2048[0]);
+            };
+            p2048.src = cands2048[0];
+          }
+        }
+      }
+
+      function ensureVelocityPrefetcher() {
+        if (velocityScrollBound) return;
+        velocityScrollBound = true;
+        window.addEventListener('scroll', () => {
+          if (state.activeView !== 'gallery' || renderedCount >= currentVisPhotos.length) return;
+          const now = performance.now();
+          const y = window.scrollY || window.pageYOffset || 0;
+          const dy = y - lastScrollY;
+          const dt = Math.max(1, now - lastScrollTs);
+          const velocityPxPerMs = dy / dt;
+          lastScrollY = y;
+          lastScrollTs = now;
+
+          if (dy <= 0) return;
+          const docH = document.documentElement.scrollHeight || 1;
+          const vh = window.innerHeight || 800;
+          const distToBottom = docH - (y + vh);
+
+          // If scrolling downward quickly or approaching the bottom, prefetch the next PAGE_BATCH_SIZE before DOM mount
+          if (velocityPxPerMs > 0.35 || distToBottom < vh * 2.6) {
+            const lookaheadCount = velocityPxPerMs > 1.2 ? PAGE_BATCH_SIZE * 2 : PAGE_BATCH_SIZE;
+            prefetchUpcomingBatch(renderedCount, lookaheadCount);
+          }
+          if (distToBottom < vh * 1.35 && !$('loadMoreWrap').hidden) {
+            appendPhotoBatch();
+          }
+        }, { passive: true });
+      }
+
       let loadMoreAutoObs = null;
       function ensureAutoLoadMore() {
+        ensureVelocityPrefetcher();
         if (loadMoreAutoObs || typeof IntersectionObserver === 'undefined') return;
         loadMoreAutoObs = new IntersectionObserver((entries) => {
           if (entries.some(e => e.isIntersecting) && !$('loadMoreWrap').hidden) appendPhotoBatch();
-        }, { rootMargin: '480px 0px' });
+        }, { rootMargin: '1100px 0px' });
         loadMoreAutoObs.observe($('loadMoreWrap'));
       }
 
       function renderPhotoGrid(album) {
         currentVisPhotos = getVisiblePhotos(album);
         renderedCount = 0;
+        prefetchedBatchIndices.clear();
         const grid = $('photoGrid');
         grid.innerHTML = '';
         $('photoFilterEmptyState').hidden = !(album.photos.length > 0 && currentVisPhotos.length === 0);
@@ -3912,6 +4083,13 @@
             $('adminView').scrollIntoView({ behavior:'smooth', block:'start' });
           });
 
+          const warmBtn = document.createElement('button');
+          warmBtn.type = 'button';
+          warmBtn.className = 'btn btn-secondary';
+          warmBtn.textContent = '⚡ อุ่นแคช';
+          warmBtn.title = 'ดึงรูปทุกใบ (w400 + w2048) ขึ้นเก็บแคชบน Cloudflare Edge ล่วงหน้า';
+          warmBtn.addEventListener('click', () => warmAlbumEdgeCache(album, warmBtn));
+
           const delBtn = document.createElement('button');
           delBtn.type = 'button';
           delBtn.className = 'btn btn-danger';
@@ -3928,6 +4106,7 @@
             renderAdminView();
           });
 
+          footer.appendChild(warmBtn);
           footer.appendChild(editBtn);
           footer.appendChild(delBtn);
 
@@ -4144,21 +4323,30 @@
         openMobileSaveSheet({ files: [photoFile], fallbackBlob: photoFile, fallbackName: photoFile.name });
       }
 
-      // Fix #5: Save 1–15+ Selected Photos Directly to Phone Camera Roll (No .ZIP needed!)
+      const ZIP_PARALLEL_WORKERS = isMobilePhone() ? 10 : 16;
+
       async function preparePhotoBatchFiles(photosSlice, lblEl, totalLabelPrefix) {
-        const outFiles = [];
-        for (let start = 0; start < photosSlice.length; start += BATCH_CHUNK_SIZE) {
-          const chunk = photosSlice.slice(start, start + BATCH_CHUNK_SIZE);
-          if (lblEl) lblEl.textContent = `${totalLabelPrefix} (${Math.min(photosSlice.length, start + chunk.length)}/${photosSlice.length})...`;
-          const blobs = await Promise.all(chunk.map(ph => request2048PhotoBlob(ph)));
-          for (let i = 0; i < blobs.length; i++) {
-            if (!blobs[i]) continue;
-            const baseName = chunk[i].name.replace(/\.[a-z0-9]{3,4}$/i, '') + '_2048px.jpg';
-            const f = await prepareShareablePhotoFile(blobs[i], baseName);
-            if (f) outFiles.push(f);
+        const total = photosSlice.length;
+        const orderedFiles = new Array(total);
+        let cursor = 0;
+        let doneCount = 0;
+        const workersCount = Math.min(ZIP_PARALLEL_WORKERS, total);
+
+        await Promise.all(Array.from({ length: workersCount }, async () => {
+          while (cursor < total) {
+            const idx = cursor++;
+            const ph = photosSlice[idx];
+            let b = await request2048PhotoBlob(ph);
+            doneCount++;
+            if (lblEl) lblEl.textContent = `${totalLabelPrefix} (${doneCount}/${total})...`;
+            if (b) {
+              const baseName = ph.name.replace(/\.[a-z0-9]{3,4}$/i, '') + '_2048px.jpg';
+              orderedFiles[idx] = await prepareShareablePhotoFile(b, baseName);
+              b = null;
+            }
           }
-        }
-        return outFiles;
+        }));
+        return orderedFiles.filter(Boolean);
       }
 
       async function savePhotosDirectToPhone(photosList) {
@@ -4169,12 +4357,10 @@
         if (btn) btn.disabled = true;
 
         try {
-          const firstSlice = photosList.slice(0, MOBILE_SHARE_BATCH_LIMIT);
-          const restQueue = photosList.slice(MOBILE_SHARE_BATCH_LIMIT);
-          const files = await preparePhotoBatchFiles(firstSlice, lbl, 'กำลังเตรียมรูป');
+          const files = await preparePhotoBatchFiles(photosList, lbl, 'กำลังเตรียมรูป');
           if (!files.length) return;
 
-          if (canNativeShareFiles(files) && restQueue.length === 0) {
+          if (canNativeShareFiles(files)) {
             try {
               await navigator.share({ files, title: `${files.length} Photos` });
               if (lbl) lbl.textContent = `บันทึกครบ ${files.length} รูป ✓`;
@@ -4183,7 +4369,7 @@
               if (err && err.name === 'AbortError') return;
             }
           }
-          openMobileSaveSheet({ files, remainingQueue: restQueue, fallbackBlob: files[0], fallbackName: files[0].name });
+          openMobileSaveSheet({ files, remainingQueue: [], fallbackBlob: files[0], fallbackName: files[0].name });
         } finally {
           setTimeout(() => {
             if (btn) btn.disabled = state.selectedPhotoIds.size === 0;
@@ -4192,41 +4378,38 @@
         }
       }
 
-      // Fix #5: Mobile RAM-Safe Chunked .ZIP with STORE fast-packaging
+      // Single-Archive Full Multi-Photo .ZIP with 12–16 Parallel Cloudflare Worker Pool & Instant RAM Release
       async function downloadZip(photos, baseName, btnEl, lblEl, defText, isSocial2048) {
         if (!photos.length || !window.JSZip) return;
         btnEl.disabled = true;
         const cleanBase = String(baseName || 'Gallery').trim().replace(/\s+/g, '_');
-        const maxPerZip = isMobilePhone() ? MOBILE_ZIP_PART_LIMIT : photos.length;
-        const totalParts = Math.ceil(photos.length / maxPerZip);
 
         try {
-          for (let partIdx = 0; partIdx < totalParts; partIdx++) {
-            const partPhotos = photos.slice(partIdx * maxPerZip, (partIdx + 1) * maxPerZip);
-            const zip = new window.JSZip();
-            const partTag = totalParts > 1 ? ` [ชุด ${partIdx + 1}/${totalParts}]` : '';
+          const zip = new window.JSZip();
+          const total = photos.length;
+          let cursor = 0;
+          let doneCount = 0;
+          const workersCount = Math.min(ZIP_PARALLEL_WORKERS, total);
 
-            for (let start = 0; start < partPhotos.length; start += BATCH_CHUNK_SIZE) {
-              const slice = partPhotos.slice(start, start + BATCH_CHUNK_SIZE);
-              lblEl.textContent = `ดึงภาพ${partTag} (${Math.min(partPhotos.length, start + slice.length)}/${partPhotos.length})...`;
-              const blobs = await Promise.all(slice.map(ph => isSocial2048 ? request2048PhotoBlob(ph) : requestPhotoBlob(ph, true)));
-              blobs.forEach((b, idx) => {
-                if (!b) return;
-                const origName = slice[idx].name;
+          await Promise.all(Array.from({ length: workersCount }, async () => {
+            while (cursor < total) {
+              const idx = cursor++;
+              const ph = photos[idx];
+              let b = isSocial2048 ? await request2048PhotoBlob(ph) : await requestPhotoBlob(ph, true);
+              doneCount++;
+              lblEl.textContent = `ดึงภาพ (${doneCount}/${total})...`;
+              if (b) {
+                const origName = ph.name;
                 const outName = isSocial2048 ? (origName.replace(/\.[a-z0-9]{3,4}$/i, '') + '_2048px.jpg') : origName;
                 zip.file(outName, b, { compression: 'STORE' });
-              });
+                b = null;
+              }
             }
+          }));
 
-            lblEl.textContent = `กำลังสร้างไฟล์ .ZIP${partTag}...`;
-            const out = await zip.generateAsync({ type: 'blob', streamFiles: true, compression: 'STORE' });
-            const zipFileName = totalParts > 1 ? `${cleanBase}_Part${partIdx + 1}of${totalParts}.zip` : `${cleanBase}.zip`;
-            triggerAnchorDownload(out, zipFileName);
-
-            if (partIdx < totalParts - 1) {
-              await new Promise(r => setTimeout(r, 900));
-            }
-          }
+          lblEl.textContent = `กำลังสร้างไฟล์ .ZIP (${total} รูป)...`;
+          const out = await zip.generateAsync({ type: 'blob', streamFiles: true, compression: 'STORE' });
+          triggerAnchorDownload(out, `${cleanBase}.zip`);
           lblEl.textContent = 'ดาวน์โหลดสำเร็จ ✓';
         } finally {
           setTimeout(() => { lblEl.textContent = defText; btnEl.disabled = false; }, 1800);
@@ -4888,8 +5071,15 @@
 
       function drawImageCoverClipped(ctx, img, x, y, w, h, mode, radius) {
         ctx.save();
-        if (mode === 'arch') archRectPath(ctx, x, y, w, h, radius || 24);
-        else roundedRectPath(ctx, x, y, w, h, radius || 0);
+        if (mode === 'arch') {
+          archRectPath(ctx, x, y, w, h, radius || 24);
+        } else if (mode === 'oval') {
+          ctx.beginPath();
+          ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+          ctx.closePath();
+        } else {
+          roundedRectPath(ctx, x, y, w, h, radius || 0);
+        }
         ctx.clip();
         if (img && img.naturalWidth > 0) {
           const iw = img.naturalWidth, ih = img.naturalHeight;
@@ -5009,49 +5199,235 @@
           : 'ขนาดพิมพ์ A6 การ์ดเต็นท์ (105 × 148 มม.) คมชัดสูง';
 
         const PALETTES = {
-          'ivory-arch': { bg:'#faf6f0', border:'#dfd3c3', ink:'#231d18', sub:'#7a6a5c', accent:'#2c221b', qrPad:'#ffffff', arch:true },
-          'minimal-white': { bg:'#ffffff', border:'#e4e4e7', ink:'#09090b', sub:'#71717a', accent:'#09090b', qrPad:'#f8fafc', arch:false },
-          'dark-luxury': { bg:'#0d0d11', border:'#3a3328', ink:'#f8f5ef', sub:'#c8b392', accent:'#d4b483', qrPad:'#ffffff', arch:true }
+          'ivory-arch':     { bg:'#faf6f0', border:'#dfd3c3', ink:'#231d18', sub:'#7a6a5c', accent:'#2c221b', boxBg:'#ffffff', frameBg:'#ffffff', shape:'arch' },
+          'magazine-cover': { bg:'#ffffff', border:'#e4e4e7', ink:'#09090b', sub:'#52525b', accent:'#09090b', boxBg:'#f8fafc', frameBg:'#ffffff', shape:'magazine' },
+          'polaroid-film':  { bg:'#f1ece3', border:'#d8cebe', ink:'#1f1a17', sub:'#786b5e', accent:'#18181b', boxBg:'#18181b', frameBg:'#ffffff', shape:'polaroid' },
+          'botanical-sage': { bg:'#f1f5f0', border:'#bac9b8', ink:'#1c281e', sub:'#5b6e5e', accent:'#2d3f31', boxBg:'#ffffff', frameBg:'#ffffff', shape:'arch' },
+          'blush-oval':     { bg:'#fcf5f7', border:'#e5cdd3', ink:'#2f1d22', sub:'#87646d', accent:'#5c3741', boxBg:'#ffffff', frameBg:'#ffffff', shape:'oval' },
+          'dark-luxury':    { bg:'#0d0d11', border:'#4a3f2c', ink:'#f8f5ef', sub:'#c8b392', accent:'#d4b483', boxBg:'rgba(255,255,255,0.06)', frameBg:'#1c1915', shape:'arch' }
         };
-        const pal = PALETTES[studioArtState.standeeStyle] || PALETTES['ivory-arch'];
+        const styleKey = studioArtState.standeeStyle || 'ivory-arch';
+        const pal = PALETTES[styleKey] || PALETTES['ivory-arch'];
         const ctx = canvas.getContext('2d');
         ctx.fillStyle = pal.bg;
         ctx.fillRect(0, 0, W, H);
 
-        // Editorial outer & inner frame
+        // Select cover or cycled photo from album
+        const photosArr = Array.isArray(album.photos) && album.photos.length ? album.photos : [];
+        let baseIdx = 0;
+        if (album.coverDriveId && photosArr.length) {
+          const foundIdx = photosArr.findIndex(p => p.driveId === album.coverDriveId);
+          if (foundIdx !== -1) baseIdx = foundIdx;
+        }
+        const pickIdx = photosArr.length ? ((baseIdx + (studioArtState.standeePhotoOffset || 0)) % photosArr.length) : 0;
+        const covPhoto = photosArr[pickIdx] || null;
+        const coverImg = await loadCanvasReadyImage(covPhoto);
+        if (token !== standeeRenderToken) return;
+
+        const studioName = (state.studioBio.name || 'TOYGALLERY STUDIO').toUpperCase();
+        const shareUrl = album.isSampleDemo ? window.location.href.split('#')[0] : buildShareUrl(album);
+        const hintStr = ($('standeeHintInput').value || 'สแกน QR เพื่อชมภาพในงาน & ค้นหารูปตัวเองด้วย AI').trim();
+
+        // Helper to draw wrapped Thai hint text
+        const drawHintLines = (tx, ty1, ty2, maxW, colorHex) => {
+          ctx.fillStyle = colorHex;
+          ctx.font = `500 ${Math.round(W * 0.022)}px "Anuphan", "DM Sans", sans-serif`;
+          const half = Math.ceil(hintStr.length / 2);
+          if (hintStr.length > 28) {
+            const splitPos = hintStr.lastIndexOf(' ', half + 6) > 8 ? hintStr.lastIndexOf(' ', half + 6) : half;
+            ctx.fillText(hintStr.slice(0, splitPos).trim(), tx, ty1, maxW);
+            ctx.fillText(hintStr.slice(splitPos).trim(), tx, ty2, maxW);
+          } else {
+            ctx.fillText(hintStr, tx, Math.round((ty1 + ty2) * 0.5), maxW);
+          }
+        };
+
+        // TEMPLATE 2: EDITORIAL MAGAZINE COVER (Full upper hero + masthead + split bottom QR)
+        if (pal.shape === 'magazine') {
+          const pad = Math.round(W * 0.048);
+          const heroH = Math.round(H * 0.64);
+          drawImageCoverClipped(ctx, coverImg, pad, pad, W - pad * 2, heroH, 'rect', 24);
+
+          // Top magazine masthead bar over photo
+          const grad = ctx.createLinearGradient(0, pad, 0, pad + heroH);
+          grad.addColorStop(0, 'rgba(9,9,11,0.52)');
+          grad.addColorStop(0.35, 'rgba(9,9,11,0.05)');
+          grad.addColorStop(1, 'rgba(9,9,11,0.78)');
+          ctx.save();
+          roundedRectPath(ctx, pad, pad, W - pad * 2, heroH, 24);
+          ctx.fillStyle = grad;
+          ctx.fill();
+          ctx.restore();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.font = `700 ${Math.round(W * 0.019)}px "Space Grotesk", sans-serif`;
+          ctx.textAlign = 'left';
+          ctx.fillText(`✦ ${studioName}`, pad + 34, pad + 52);
+          ctx.textAlign = 'right';
+          ctx.fillText('SPECIAL EDITION', W - pad - 34, pad + 52);
+
+          // Couple Title overlaid at bottom of hero photo
+          ctx.textAlign = 'left';
+          ctx.fillStyle = 'rgba(255,255,255,0.86)';
+          ctx.font = `600 ${Math.round(W * 0.019)}px "Space Grotesk", "Prompt", sans-serif`;
+          ctx.fillText((album.dateMeta || 'THE WEDDING GALLERY').toUpperCase().slice(0, 40), pad + 38, pad + heroH - 108);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = `700 ${Math.round(W * 0.068)}px "Playfair Display", "Prompt", Georgia, serif`;
+          ctx.fillText((album.title || 'OUR GALLERY').slice(0, 22), pad + 36, pad + heroH - 38);
+
+          // Lower Editorial QR Band
+          const boxY = pad + heroH + Math.round(H * 0.028);
+          const boxH = H - boxY - pad;
+          ctx.save();
+          roundedRectPath(ctx, pad, boxY, W - pad * 2, boxH, 24);
+          ctx.fillStyle = '#f8fafc';
+          ctx.fill();
+          ctx.strokeStyle = '#e2e8f0';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.restore();
+
+          const qrSize = Math.round(boxH * 0.78);
+          const qrX = pad + Math.round(boxH * 0.12);
+          const qrY = boxY + Math.round((boxH - qrSize) / 2);
+          drawVectorQrOnCanvas(ctx, shareUrl, qrX, qrY, qrSize, '#09090b', '#ffffff');
+
+          const txtX = qrX + qrSize + Math.round(W * 0.036);
+          const maxTxtW = W - pad - txtX - 28;
+          ctx.textAlign = 'left';
+          ctx.fillStyle = '#09090b';
+          ctx.font = `700 ${Math.round(W * 0.026)}px "Space Grotesk", "Prompt", sans-serif`;
+          ctx.fillText('SCAN FOR LIVE GALLERY', txtX, boxY + Math.round(boxH * 0.3), maxTxtW);
+          drawHintLines(txtX, boxY + Math.round(boxH * 0.53), boxY + Math.round(boxH * 0.7), maxTxtW, '#27272a');
+          ctx.fillStyle = '#64748b';
+          ctx.font = `600 ${Math.round(W * 0.017)}px "Space Grotesk", sans-serif`;
+          ctx.fillText('✦ AI SELFIE FACE RECOGNITION READY', txtX, boxY + Math.round(boxH * 0.86), maxTxtW);
+          return;
+        }
+
+        // TEMPLATE 3: POLAROID INSTANT FILM CARD + DARK TICKET QR BADGE
+        if (pal.shape === 'polaroid') {
+          const m = Math.round(W * 0.042);
+          ctx.strokeStyle = pal.border;
+          ctx.lineWidth = 2;
+          roundedRectPath(ctx, m, m, W - m * 2, H - m * 2, 28);
+          ctx.stroke();
+
+          ctx.fillStyle = pal.sub;
+          ctx.font = `700 ${Math.round(W * 0.019)}px "Space Grotesk", sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.fillText(`${studioName}  •  EVENT PHOTO GALLERY`, W / 2, Math.round(H * 0.072));
+
+          // White Polaroid Frame
+          const polW = Math.round(W * 0.74);
+          const polH = Math.round(H * 0.58);
+          const polX = Math.round((W - polW) / 2);
+          const polY = Math.round(H * 0.098);
+          ctx.save();
+          ctx.shadowColor = 'rgba(24,20,16,0.14)';
+          ctx.shadowBlur = 32;
+          ctx.shadowOffsetY = 12;
+          roundedRectPath(ctx, polX, polY, polW, polH, 18);
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+          ctx.restore();
+
+          const padP = Math.round(polW * 0.048);
+          const photoW = polW - padP * 2;
+          const photoH = Math.round(polH * 0.74);
+          drawImageCoverClipped(ctx, coverImg, polX + padP, polY + padP, photoW, photoH, 'rect', 8);
+
+          // Caption inside Polaroid bottom chin
+          ctx.fillStyle = '#18181b';
+          ctx.font = `700 ${Math.round(W * 0.052)}px "Cormorant Garamond", "Playfair Display", Georgia, serif`;
+          ctx.textAlign = 'center';
+          ctx.fillText((album.title || 'OUR MEMORIES').slice(0, 26), W / 2, polY + photoH + padP + Math.round(polH * 0.13));
+          ctx.fillStyle = '#71717a';
+          ctx.font = `600 ${Math.round(W * 0.017)}px "Space Grotesk", "Anuphan", sans-serif`;
+          ctx.fillText((album.dateMeta || 'CAPTURED MOMENTS').toUpperCase().slice(0, 42), W / 2, polY + polH - Math.round(polH * 0.045));
+
+          // Dark Ticket QR Box at Bottom
+          const boxY = Math.round(H * 0.718);
+          const boxH = Math.round(H * 0.21);
+          const boxX = Math.round(W * 0.085);
+          const boxW = W - boxX * 2;
+          ctx.save();
+          roundedRectPath(ctx, boxX, boxY, boxW, boxH, 26);
+          ctx.fillStyle = '#18181b';
+          ctx.fill();
+          ctx.restore();
+
+          const qrSize = Math.round(boxH * 0.78);
+          const qrX = boxX + Math.round(boxH * 0.12);
+          const qrY = boxY + Math.round((boxH - qrSize) / 2);
+          drawVectorQrOnCanvas(ctx, shareUrl, qrX, qrY, qrSize, '#09090b', '#ffffff');
+
+          const txtX = qrX + qrSize + Math.round(W * 0.035);
+          const maxTxtW = boxX + boxW - txtX - 26;
+          ctx.textAlign = 'left';
+          ctx.fillStyle = '#f59e0b';
+          ctx.font = `700 ${Math.round(W * 0.023)}px "Space Grotesk", sans-serif`;
+          ctx.fillText('▸ SCAN FOR EVENT PHOTOS', txtX, boxY + Math.round(boxH * 0.31), maxTxtW);
+          drawHintLines(txtX, boxY + Math.round(boxH * 0.54), boxY + Math.round(boxH * 0.71), maxTxtW, '#ffffff');
+          ctx.fillStyle = '#a1a1aa';
+          ctx.font = `600 ${Math.round(W * 0.017)}px "Space Grotesk", sans-serif`;
+          ctx.fillText('✦ AI FACE FINDER & INSTANT SAVE', txtX, boxY + Math.round(boxH * 0.87), maxTxtW);
+          return;
+        }
+
+        // TEMPLATES 1, 4, 5, 6: FINE-ART ARCH / BOTANICAL SAGE / ROMANCE OVAL / LUXURY GOLD
         const m = Math.round(W * 0.042);
         ctx.strokeStyle = pal.border;
         ctx.lineWidth = 2.5;
         roundedRectPath(ctx, m, m, W - m * 2, H - m * 2, 28);
         ctx.stroke();
 
+        // Inner double-hairline border for Botanical, Blush Oval, and Dark Luxury
+        if (styleKey === 'botanical-sage' || styleKey === 'blush-oval' || styleKey === 'dark-luxury') {
+          ctx.save();
+          ctx.strokeStyle = pal.border;
+          ctx.lineWidth = 1.2;
+          ctx.globalAlpha = 0.75;
+          roundedRectPath(ctx, m + 12, m + 12, W - (m + 12) * 2, H - (m + 12) * 2, 22);
+          ctx.stroke();
+          ctx.restore();
+        }
+
         // Top Studio Emblem + Header
-        const studioName = (state.studioBio.name || 'TOYGALLERY STUDIO').toUpperCase();
-        drawTgShutterBadge(ctx, W / 2, Math.round(H * 0.072), Math.round(W * 0.03), pal.accent, studioArtState.standeeStyle === 'dark-luxury' ? '#0d0d11' : '#ffffff');
+        drawTgShutterBadge(ctx, W / 2, Math.round(H * 0.072), Math.round(W * 0.03), pal.accent, styleKey === 'dark-luxury' ? '#0d0d11' : '#ffffff');
         ctx.fillStyle = pal.sub;
         ctx.font = `600 ${Math.round(W * 0.019)}px "Space Grotesk", "Prompt", sans-serif`;
         ctx.textAlign = 'center';
         ctx.fillText(studioName, W / 2, Math.round(H * 0.122));
 
-        // Cover Photo
-        const covPhoto = (album.coverDriveId && album.photos.find(p => p.driveId === album.coverDriveId)) || album.photos[0];
-        const coverImg = await loadCanvasReadyImage(covPhoto);
-        if (token !== standeeRenderToken) return;
-
-        const imgW = Math.round(W * 0.64);
+        const imgW = Math.round(W * (pal.shape === 'oval' ? 0.6 : 0.64));
         const imgH = Math.round(H * 0.44);
         const imgX = Math.round((W - imgW) / 2);
         const imgY = Math.round(H * 0.152);
 
-        // Subtle photo frame border
+        // Photo Frame Matte & Accent Trim
         ctx.save();
-        if (pal.arch) archRectPath(ctx, imgX - 8, imgY - 8, imgW + 16, imgH + 16, 30);
-        else roundedRectPath(ctx, imgX - 8, imgY - 8, imgW + 16, imgH + 16, 28);
-        ctx.fillStyle = studioArtState.standeeStyle === 'dark-luxury' ? '#1c1a17' : '#ffffff';
-        ctx.fill();
+        if (pal.shape === 'oval') {
+          ctx.beginPath();
+          ctx.ellipse(W / 2, imgY + imgH / 2, imgW / 2 + 10, imgH / 2 + 10, 0, 0, Math.PI * 2);
+          ctx.fillStyle = pal.frameBg;
+          ctx.fill();
+          ctx.strokeStyle = pal.border;
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+        } else {
+          archRectPath(ctx, imgX - 8, imgY - 8, imgW + 16, imgH + 16, 30);
+          ctx.fillStyle = pal.frameBg;
+          ctx.fill();
+          if (styleKey === 'dark-luxury' || styleKey === 'botanical-sage') {
+            ctx.strokeStyle = pal.accent;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+          }
+        }
         ctx.restore();
 
-        drawImageCoverClipped(ctx, coverImg, imgX, imgY, imgW, imgH, pal.arch ? 'arch' : 'rect', 22);
+        drawImageCoverClipped(ctx, coverImg, imgX, imgY, imgW, imgH, pal.shape === 'oval' ? 'oval' : 'arch', 22);
 
         // Couple / Album Title & Meta
         ctx.fillStyle = pal.ink;
@@ -5064,7 +5440,6 @@
         ctx.fillText((album.dateMeta || 'ONLINE PHOTO GALLERY').toUpperCase().slice(0, 42), W / 2, Math.round(H * 0.69));
 
         // Bottom QR Card + AI Face Finder Instructions
-        const shareUrl = album.isSampleDemo ? window.location.href.split('#')[0] : buildShareUrl(album);
         const boxY = Math.round(H * 0.728);
         const boxH = Math.round(H * 0.195);
         const boxX = Math.round(W * 0.095);
@@ -5072,7 +5447,7 @@
 
         ctx.save();
         roundedRectPath(ctx, boxX, boxY, boxW, boxH, 26);
-        ctx.fillStyle = studioArtState.standeeStyle === 'dark-luxury' ? 'rgba(255,255,255,0.06)' : (studioArtState.standeeStyle === 'minimal-white' ? '#f8fafc' : '#ffffff');
+        ctx.fillStyle = pal.boxBg;
         ctx.fill();
         ctx.strokeStyle = pal.border;
         ctx.lineWidth = 2;
@@ -5084,27 +5459,13 @@
         const qrY = boxY + Math.round((boxH - qrSize) / 2);
         drawVectorQrOnCanvas(ctx, shareUrl, qrX, qrY, qrSize, '#09090b', '#ffffff');
 
-        // Right-side Callout Text inside Bottom Box
         const txtX = qrX + qrSize + Math.round(W * 0.035);
         const maxTxtW = boxX + boxW - txtX - Math.round(W * 0.03);
         ctx.textAlign = 'left';
         ctx.fillStyle = pal.accent;
         ctx.font = `700 ${Math.round(W * 0.024)}px "Space Grotesk", "Prompt", sans-serif`;
         ctx.fillText('SCAN FOR EVENT PHOTOS', txtX, boxY + Math.round(boxH * 0.31), maxTxtW);
-
-        const hintStr = ($('standeeHintInput').value || 'สแกน QR เพื่อชมภาพในงาน & ค้นหารูปตัวเองด้วย AI').trim();
-        ctx.fillStyle = pal.ink;
-        ctx.font = `500 ${Math.round(W * 0.022)}px "Anuphan", "DM Sans", sans-serif`;
-        // Wrap Thai hint cleanly up to 2 lines
-        const half = Math.ceil(hintStr.length / 2);
-        if (hintStr.length > 28) {
-          const splitPos = hintStr.lastIndexOf(' ', half + 6) > 8 ? hintStr.lastIndexOf(' ', half + 6) : half;
-          ctx.fillText(hintStr.slice(0, splitPos).trim(), txtX, boxY + Math.round(boxH * 0.54), maxTxtW);
-          ctx.fillText(hintStr.slice(splitPos).trim(), txtX, boxY + Math.round(boxH * 0.71), maxTxtW);
-        } else {
-          ctx.fillText(hintStr, txtX, boxY + Math.round(boxH * 0.56), maxTxtW);
-        }
-
+        drawHintLines(txtX, boxY + Math.round(boxH * 0.54), boxY + Math.round(boxH * 0.71), maxTxtW, pal.ink);
         ctx.fillStyle = pal.sub;
         ctx.font = `600 ${Math.round(W * 0.017)}px "Space Grotesk", "Anuphan", sans-serif`;
         ctx.fillText('✦ AI SELFIE FACE RECOGNITION READY', txtX, boxY + Math.round(boxH * 0.86), maxTxtW);
