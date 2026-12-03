@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://toy-gallery.nongtoyporawat10.workers.dev" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Cormorant+Garamond:wght@600;700&family=DM+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&family=Playfair+Display:wght@600;700&family=Prompt:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=Syne:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Bodoni+Moda:opsz,wght@6..96,600;6..96,700&family=Cinzel:wght@600;700&family=Cormorant+Garamond:wght@600;700&family=DM+Sans:wght@400;500;600;700&family=Great+Vibes&family=Instrument+Serif&family=Inter:wght@400;500;600;700&family=La+Belle+Aurore&family=Outfit:wght@400;500;600;700&family=Pinyon+Script&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Prata&family=Prompt:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=Space+Mono:wght@400;700&family=Syne:wght@600;700&family=Tenor+Sans&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
   <style>
@@ -32,6 +32,16 @@
     body[data-en-font="cormorant"]{--font-display:'Cormorant Garamond','Prompt',serif;--font:'DM Sans','Anuphan',sans-serif}
     body[data-en-font="syne"]{--font-display:'Syne','Prompt',sans-serif;--font:'DM Sans','Anuphan',sans-serif}
     body[data-en-font="outfit"]{--font-display:'Outfit','Prompt',sans-serif;--font:'Outfit','Anuphan',sans-serif}
+    body[data-en-font="cinzel"]{--font-display:'Cinzel','Prompt',serif;--font:'DM Sans','Anuphan',sans-serif}
+    body[data-en-font="bodoni"]{--font-display:'Bodoni Moda','Prompt',serif;--font:'DM Sans','Anuphan',sans-serif}
+    body[data-en-font="instrument"]{--font-display:'Instrument Serif','Prompt',serif;--font:'DM Sans','Anuphan',sans-serif}
+    body[data-en-font="prata"]{--font-display:'Prata','Prompt',serif;--font:'DM Sans','Anuphan',sans-serif}
+    body[data-en-font="pinyon"]{--font-display:'Pinyon Script','Prompt',cursive;--font:'DM Sans','Anuphan',sans-serif}
+    body[data-en-font="greatvibes"]{--font-display:'Great Vibes','Prompt',cursive;--font:'DM Sans','Anuphan',sans-serif}
+    body[data-en-font="labelle"]{--font-display:'La Belle Aurore','Prompt',cursive;--font:'DM Sans','Anuphan',sans-serif}
+    body[data-en-font="tenor"]{--font-display:'Tenor Sans','Prompt',sans-serif;--font:'DM Sans','Anuphan',sans-serif}
+    body[data-en-font="jakarta"]{--font-display:'Plus Jakarta Sans','Prompt',sans-serif;--font:'Plus Jakarta Sans','Anuphan',sans-serif}
+    body[data-en-font="spacemono"]{--font-display:'Space Mono','Prompt',monospace;--font:'DM Sans','Anuphan',sans-serif}
     * { box-sizing:border-box; }
     html { scroll-behavior:smooth; -webkit-text-size-adjust:100%; }
     body { margin:0; font-family:var(--font); color:var(--t-ink,var(--ink)); background:var(--t-bg,var(--bg)); line-height:1.5; -webkit-font-smoothing:antialiased; overflow-x:hidden; transition:background-color .3s ease,color .25s ease; }
@@ -90,7 +100,8 @@
     .album-cover-banner[data-cover-style="fullscreen-100vh"] .album-cover-media { position:absolute; inset:0; }
     .album-cover-banner[data-cover-style="fullscreen-100vh"] .album-cover-scrim { position:relative; z-index:3; width:100%; height:100%; background:linear-gradient(180deg,rgba(12,10,9,.24) 0%,rgba(12,10,9,.36) 46%,rgba(12,10,9,.72) 100%); display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:80px 20px 56px; gap:12px; }
     .album-cover-banner[data-cover-style="fullscreen-100vh"] .album-cover-tag { padding:5px 14px; border-radius:var(--radius-pill); background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.28); color:#fff; font-size:11px; font-weight:600; letter-spacing:.2em; text-transform:uppercase; }
-    .album-cover-banner[data-cover-style="fullscreen-100vh"] .album-cover-title { margin:0; font-family:'Playfair Display',Georgia,serif; font-size:clamp(34px,6.2vw,74px); font-weight:600; letter-spacing:.03em; line-height:1.08; color:#fff; text-transform:uppercase; }
+    .album-cover-banner[data-cover-style="fullscreen-100vh"] .album-cover-title { margin:0; font-family:var(--font-display),'Playfair Display',Georgia,serif; font-size:clamp(34px,6.2vw,74px); font-weight:600; letter-spacing:.03em; line-height:1.08; color:#fff; text-transform:uppercase; }
+    body[data-en-font="pinyon"] .album-cover-title, body[data-en-font="greatvibes"] .album-cover-title, body[data-en-font="labelle"] .album-cover-title { text-transform:none !important; font-weight:400 !important; letter-spacing:.01em !important; }
     .album-cover-banner[data-cover-style="fullscreen-100vh"] .album-cover-meta-line { margin:2px 0 0; font-size:clamp(11.5px,1.3vw,14px); letter-spacing:.2em; text-transform:uppercase; color:rgba(255,255,255,.9); }
     .album-cover-banner[data-cover-style="fullscreen-100vh"] .album-cover-actions { display:flex; gap:12px; margin-top:20px; flex-wrap:wrap; justify-content:center; }
     .album-cover-banner[data-cover-style="fullscreen-100vh"] #scrollToPhotosBtn { padding:14px 32px; border-radius:var(--radius-pill); background:#fff; color:#141210; border:none; font-size:12.5px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; cursor:pointer; }
@@ -101,7 +112,7 @@
     .album-cover-banner[data-cover-style="split-magazine"] .album-cover-scrim { order:1; display:flex; flex-direction:column; align-items:flex-start; gap:12px; }
     .album-cover-banner[data-cover-style="split-magazine"] .album-cover-media { order:2; width:100%; max-width:400px; justify-self:end; aspect-ratio:3/4; border-radius:20px; }
     .album-cover-banner[data-cover-style="split-magazine"] .album-cover-tag { color:var(--t-muted,#847466); font-size:11.5px; font-weight:600; letter-spacing:.16em; text-transform:uppercase; }
-    .album-cover-banner[data-cover-style="split-magazine"] .album-cover-title { margin:0; font-family:'Playfair Display',var(--font-display),serif; font-size:clamp(30px,4.4vw,52px); color:var(--t-ink,#261f19); line-height:1.08; }
+    .album-cover-banner[data-cover-style="split-magazine"] .album-cover-title { margin:0; font-family:var(--font-display),'Playfair Display',serif; font-size:clamp(30px,4.4vw,52px); color:var(--t-ink,#261f19); line-height:1.08; }
     .album-cover-banner[data-cover-style="split-magazine"] .album-cover-meta-line { margin:6px 0 0; padding-top:12px; border-top:1px solid var(--t-border,#e5dccf); font-size:12px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:var(--t-muted,#847466); width:100%; max-width:320px; }
     .album-cover-banner[data-cover-style="split-magazine"] .album-cover-actions { display:flex; gap:10px; margin-top:8px; flex-wrap:wrap; }
     .album-cover-banner[data-cover-style="split-magazine"] #scrollToPhotosBtn, .album-cover-banner[data-cover-style="minimal-arch"] #scrollToPhotosBtn { padding:12px 26px; border-radius:var(--radius-pill); background:var(--t-primary-bg,#261f19); color:var(--t-primary-ink,#fffdf9); border:1px solid var(--t-primary-border,#261f19); font-size:12px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; cursor:pointer; }
@@ -111,7 +122,7 @@
     .album-cover-banner[data-cover-style="minimal-arch"] .album-cover-media { width:min(100%,340px); aspect-ratio:3/4; border-radius:999px 999px 22px 22px; border:6px solid var(--t-surface,#fff); box-shadow:var(--shadow-md); }
     .album-cover-banner[data-cover-style="minimal-arch"] .album-cover-scrim { display:flex; flex-direction:column; align-items:center; gap:8px; max-width:580px; }
     .album-cover-banner[data-cover-style="minimal-arch"] .album-cover-tag { font-size:11px; font-weight:600; letter-spacing:.2em; text-transform:uppercase; color:var(--t-muted,#847466); }
-    .album-cover-banner[data-cover-style="minimal-arch"] .album-cover-title { margin:0; font-family:'Cormorant Garamond','Playfair Display',serif; font-size:clamp(34px,5vw,58px); font-weight:600; color:var(--t-ink,#261f19); line-height:1.05; }
+    .album-cover-banner[data-cover-style="minimal-arch"] .album-cover-title { margin:0; font-family:var(--font-display),'Cormorant Garamond','Playfair Display',serif; font-size:clamp(34px,5vw,58px); font-weight:600; color:var(--t-ink,#261f19); line-height:1.05; }
     .album-cover-banner[data-cover-style="minimal-arch"] .album-cover-meta-line { font-size:11.5px; font-weight:600; letter-spacing:.18em; text-transform:uppercase; color:var(--t-muted,#847466); margin:2px 0 0; }
     .album-cover-banner[data-cover-style="minimal-arch"] .album-cover-actions { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:8px; }
 
@@ -582,7 +593,7 @@
         <div class="gallery-filter-bar">
           <div class="search-box-wrap">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input type="search" id="photoSearchInput" class="search-input" placeholder="ค้นหาชื่อไฟล์ภาพ เช่น IMG_01...">
+            <input type="search" id="photoSearchInput" name="tg_photo_search_filter" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" readonly onfocus="this.removeAttribute('readonly')" ontouchstart="this.removeAttribute('readonly')" class="search-input" placeholder="ค้นหาชื่อไฟล์ภาพ เช่น IMG_01...">
           </div>
           <div class="filter-pills-group">
             <span id="proofingQuotaBadge" class="quota-badge-pill" hidden></span>
@@ -905,16 +916,28 @@
                       <button type="button" class="seg-pill-btn" data-set-default-theme="midnight-blue"><span class="seg-swatch-dot" style="background:#0f172a"></span>Midnight</button>
                     </div>
                   </div>
-                  <div id="styleDrawerCard" class="style-drawer-card" hidden>
-                    <div class="seg-pill-bar">
-                      <span class="seg-pill-label">ฟอนต์</span>
-                      <button type="button" class="seg-pill-btn active" data-set-enfont="space">Space</button>
-                      <button type="button" class="seg-pill-btn" data-set-enfont="playfair">Playfair</button>
-                      <button type="button" class="seg-pill-btn" data-set-enfont="cormorant">Cormorant</button>
-                      <button type="button" class="seg-pill-btn" data-set-enfont="inter">Inter</button>
-                      <button type="button" class="seg-pill-btn" data-set-enfont="syne">Syne</button>
-                      <button type="button" class="seg-pill-btn" data-set-enfont="outfit">Outfit</button>
+                  <div style="overflow-x:auto;">
+                    <div class="seg-pill-bar" role="group" aria-label="เลือกฟอนต์ภาษาอังกฤษ (16 แบบ)">
+                      <span class="seg-pill-label">ฟอนต์อังกฤษ</span>
+                      <button type="button" class="seg-pill-btn active" data-set-enfont="space" style="font-family:'Space Grotesk',sans-serif;">Space</button>
+                      <button type="button" class="seg-pill-btn" data-set-enfont="playfair" style="font-family:'Playfair Display',serif;">Playfair</button>
+                      <button type="button" class="seg-pill-btn" data-set-enfont="cormorant" style="font-family:'Cormorant Garamond',serif;font-size:13.5px;">Cormorant</button>
+                      <button type="button" class="seg-pill-btn" data-set-enfont="cinzel" style="font-family:'Cinzel',serif;">Cinzel</button>
+                      <button type="button" class="seg-pill-btn" data-set-enfont="bodoni" style="font-family:'Bodoni Moda',serif;">Bodoni Moda</button>
+                      <button type="button" class="seg-pill-btn" data-set-enfont="instrument" style="font-family:'Instrument Serif',serif;font-size:14px;">Instrument Serif</button>
+                      <button type="button" class="seg-pill-btn" data-set-enfont="prata" style="font-family:'Prata',serif;">Prata</button>
+                      <button type="button" class="seg-pill-btn" data-set-enfont="pinyon" style="font-family:'Pinyon Script',cursive;font-size:14.5px;">Pinyon Script</button>
+                      <button type="button" class="seg-pill-btn" data-set-enfont="greatvibes" style="font-family:'Great Vibes',cursive;font-size:14.5px;">Great Vibes</button>
+                      <button type="button" class="seg-pill-btn" data-set-enfont="labelle" style="font-family:'La Belle Aurore',cursive;font-size:13.5px;">La Belle Aurore</button>
+                      <button type="button" class="seg-pill-btn" data-set-enfont="tenor" style="font-family:'Tenor Sans',sans-serif;">Tenor Sans</button>
+                      <button type="button" class="seg-pill-btn" data-set-enfont="jakarta" style="font-family:'Plus Jakarta Sans',sans-serif;">Plus Jakarta</button>
+                      <button type="button" class="seg-pill-btn" data-set-enfont="spacemono" style="font-family:'Space Mono',monospace;font-size:11.5px;">Space Mono</button>
+                      <button type="button" class="seg-pill-btn" data-set-enfont="inter" style="font-family:'Inter',sans-serif;">Inter</button>
+                      <button type="button" class="seg-pill-btn" data-set-enfont="syne" style="font-family:'Syne',sans-serif;">Syne</button>
+                      <button type="button" class="seg-pill-btn" data-set-enfont="outfit" style="font-family:'Outfit',sans-serif;">Outfit</button>
                     </div>
+                  </div>
+                  <div id="styleDrawerCard" class="style-drawer-card" hidden>
                     <div class="seg-pill-bar">
                       <button type="button" class="seg-pill-btn" data-set-frame="bleed">เต็มใบ</button>
                       <button type="button" class="seg-pill-btn active" data-set-frame="polaroid">Gallery Print</button>
@@ -1191,16 +1214,19 @@
     </div>
   </div>
 
-  <!-- EMBEDDED CODE.GS VIEWER MODAL -->
+  <!-- EMBEDDED CODE.GS & CLOUDFLARE WORKER VIEWER MODAL -->
   <div id="codeGsModal" class="modal-backdrop" role="dialog" aria-modal="true" hidden>
     <div class="modal-card" style="max-width:680px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <h3 style="margin:0;font-family:var(--font-display);font-size:18px;">สคริปต์หลังบ้าน Code.gs (CacheService + LockService + Users)</h3>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap;">
+        <div class="modal-mode-tabs" style="margin-bottom:0;">
+          <button type="button" id="codeTabGasBtn" class="modal-mode-tab active">1. Code.gs (Apps Script)</button>
+          <button type="button" id="codeTabWorkerBtn" class="modal-mode-tab">2. Cloudflare Worker (ข้อ 6+9)</button>
+        </div>
         <button type="button" id="closeCodeGsModalBtn" class="btn btn-ghost">✕</button>
       </div>
-      <p style="margin:0 0 10px;font-size:12.5px;color:#52525b;">ฝังไว้ในตัวเว็บเรียบร้อยแล้ว คัดลอกไปวางใน Google Apps Script แล้วกด Deploy เป็น Web App ได้ทันที</p>
+      <p id="codeModalDescText" style="margin:0 0 10px;font-size:12.5px;color:#52525b;">ฝังไว้ในตัวเว็บเรียบร้อยแล้ว คัดลอกไปวางใน Google Apps Script แล้วกด Deploy เป็น Web App ได้ทันที</p>
       <pre id="embeddedCodeGsPre" class="codegs-pre"></pre>
-      <button type="button" id="copyCodeGsBtn" class="btn btn-primary btn-pill" style="width:100%;">คัดลอกโค้ด Code.gs ทั้งหมด</button>
+      <button type="button" id="copyCodeGsBtn" class="btn btn-primary btn-pill" style="width:100%;">คัดลอกโค้ดทั้งหมด</button>
     </div>
   </div>
 
@@ -1503,9 +1529,9 @@
       }
 
       const TARGET_THUMB_PX = 2048;
-      const BATCH_CHUNK_SIZE = 6;
-      const PAGE_BATCH_SIZE = isMobilePhone() ? 30 : 54;
-      const MAX_CONCURRENT_FETCHES = isMobilePhone() ? 3 : 5;
+      const BATCH_CHUNK_SIZE = 8;
+      const PAGE_BATCH_SIZE = isMobilePhone() ? 24 : 54;
+      const MAX_CONCURRENT_FETCHES = isMobilePhone() ? 6 : 10;
       const MAX_RAM_THUMBS = isMobilePhone() ? 85 : 220;
       const THUMB_IDB_NAME = 'toygallery2000s_thumbs_2048px_v4';
       const THUMB_IDB_STORE = 'thumbs';
@@ -1639,9 +1665,11 @@
         }
       }
 
+      const priorityNetworkQueue = [];
+
       function pumpNetworkQueue() {
-        while (activeNetworkCount < dynamicConcurrencyCap && networkQueue.length > 0) {
-          const nextJob = networkQueue.shift();
+        while (activeNetworkCount < dynamicConcurrencyCap && (priorityNetworkQueue.length > 0 || networkQueue.length > 0)) {
+          const nextJob = priorityNetworkQueue.length > 0 ? priorityNetworkQueue.shift() : networkQueue.shift();
           if (nextJob) nextJob();
         }
       }
@@ -1659,7 +1687,7 @@
             finally { activeNetworkCount--; pumpNetworkQueue(); }
           };
           if (activeNetworkCount < dynamicConcurrencyCap) run();
-          else if (priority) networkQueue.unshift(run);
+          else if (priority) priorityNetworkQueue.push(run);
           else networkQueue.push(run);
         });
       }
@@ -2650,19 +2678,54 @@
         return Array.from(byId.values());
       }
 
-      function saveAllLocal() {
+      // Item #8: Async IndexedDB Album Storage Engine (0ms UI lag, no 5MB localStorage limit)
+      const IDB_ALBUMS_KEY = '__tg_albums_async_store_v1__';
+      let saveLocalIdleTimer = null;
+
+      async function loadAlbumsFromIdbAsync() {
         try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.albums));
-          if (Array.isArray(state.albums) && state.albums.length > 0) {
-            localStorage.setItem(ALBUMS_BACKUP_STORAGE, JSON.stringify(state.albums));
-          }
-          localStorage.setItem(GAS_URL_STORAGE, state.gasUrl);
-          localStorage.setItem(USERS_LIST_STORAGE, JSON.stringify(state.users));
-          localStorage.setItem(CARD_STYLE_STORAGE, JSON.stringify(state.cardDesign));
-          localStorage.setItem(STUDIO_BIO_STORAGE, JSON.stringify(state.studioBio));
-          localStorage.setItem(PROOFING_INBOX_STORAGE, JSON.stringify(state.proofingSubmissions));
-          if (state.adminPassword) localStorage.setItem(ADMIN_PASS_STORAGE, state.adminPassword);
-        } catch (_) {}
+          const db = await openFastThumbDb();
+          if (!db) return [];
+          const raw = await new Promise((res) => {
+            const r = db.transaction(THUMB_IDB_STORE, 'readonly').objectStore(THUMB_IDB_STORE).get(IDB_ALBUMS_KEY);
+            r.onsuccess = () => res(r.result || null);
+            r.onerror = () => res(null);
+          });
+          if (!Array.isArray(raw)) return [];
+          const tombstones = getDeletedTombstones();
+          return raw.map(normalizeAlbum).filter(a => a && !a.isSampleDemo && !tombstones.has(String(a.id)));
+        } catch (_) { return []; }
+      }
+
+      function saveAlbumsToIdbAsync(albumsArr) {
+        openFastThumbDb().then((db) => {
+          if (!db || !Array.isArray(albumsArr)) return;
+          try {
+            db.transaction(THUMB_IDB_STORE, 'readwrite').objectStore(THUMB_IDB_STORE).put(albumsArr, IDB_ALBUMS_KEY);
+          } catch (_) {}
+        });
+      }
+
+      function saveAllLocal() {
+        // 1. Immediate non-blocking IndexedDB write for unlimited album size (0ms main-thread block)
+        saveAlbumsToIdbAsync(state.albums);
+
+        // 2. Debounced background localStorage write during idle frames
+        if (saveLocalIdleTimer) clearTimeout(saveLocalIdleTimer);
+        saveLocalIdleTimer = setTimeout(() => {
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state.albums));
+            if (Array.isArray(state.albums) && state.albums.length > 0) {
+              localStorage.setItem(ALBUMS_BACKUP_STORAGE, JSON.stringify(state.albums));
+            }
+            localStorage.setItem(GAS_URL_STORAGE, state.gasUrl);
+            localStorage.setItem(USERS_LIST_STORAGE, JSON.stringify(state.users));
+            localStorage.setItem(CARD_STYLE_STORAGE, JSON.stringify(state.cardDesign));
+            localStorage.setItem(STUDIO_BIO_STORAGE, JSON.stringify(state.studioBio));
+            localStorage.setItem(PROOFING_INBOX_STORAGE, JSON.stringify(state.proofingSubmissions));
+            if (state.adminPassword) localStorage.setItem(ADMIN_PASS_STORAGE, state.adminPassword);
+          } catch (_) {}
+        }, 60);
       }
 
       function saveSelectionLocal(album) {
